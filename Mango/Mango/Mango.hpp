@@ -7,6 +7,7 @@
 #include "Mango/Core/Core.hpp"
 #include "Mango/Core/Filesystem.hpp"
 #include "Mango/Core/Logger.hpp"
+#include "Mango/Core/Random.hpp"
 
 #include "Mango/Base/Event.hpp"
 #include "Mango/Base/Window.hpp"
@@ -24,6 +25,10 @@
 #include "Mango/Graphics/Texture.hpp"
 #include "Mango/Graphics/UniformBuffer.hpp"
 #include "Mango/Graphics/VertexBuffer.hpp"
+
+#include "Mango/Scene/Scene.hpp"
+#include "Mango/Scene/Entity.hpp"
+#include "Mango/Scene/Component.hpp"
 
 #include "Mango/Math/Math.hpp"
 

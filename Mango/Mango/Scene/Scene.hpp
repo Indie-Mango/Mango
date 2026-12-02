@@ -1,4 +1,6 @@
 ﻿#pragma once
+#include "Mango/Common/CommonTypes.hpp"
+
 #include <entt/entt.hpp>
 
 namespace Mango {
@@ -16,16 +18,16 @@ namespace Mango {
         Scene(Scene&& other) = delete;
         Scene& operator=(Scene&& other) = delete;
 
-        Entity CreateEntity();
+        Entity CreateEntity(std::string name = "", UUID id = 0);
 
         template<typename T>
-        entt::view<T> View()
+        decltype(auto) View()
         {
             return m_Registry.view<T>();
         }
         
         template<typename T>
-        entt::storage<T> Storage()
+        decltype(auto) Storage()
         {
             return m_Registry.storage<T>();
         }
