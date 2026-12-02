@@ -19,6 +19,9 @@ namespace Mango {
         Scene& operator=(Scene&& other) = delete;
 
         Entity CreateEntity(std::string name = "", UUID id = 0);
+        void DestroyEntity(const Entity& entity);
+        
+        bool IsValidEntity(const Entity& entity) const;
 
         template<typename T>
         decltype(auto) View()

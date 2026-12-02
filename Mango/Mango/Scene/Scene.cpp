@@ -31,4 +31,8 @@ namespace Mango {
 
         return e;
     }
+
+    void Scene::DestroyEntity(const Entity& entity) { m_Registry.destroy(entity.m_Entity); }
+
+    bool Scene::IsValidEntity(const Entity& entity) const { return m_Registry.valid(entity.m_Entity); }
 } // namespace Mango

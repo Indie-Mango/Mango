@@ -18,6 +18,14 @@ namespace {
     public:
         Sandbox()
         {
+            Mango::Scene s;
+            Mango::Entity e = s.CreateEntity("Hello");
+            Mango::Logger::Warn("{}", e.GetComponent<Mango::IDComponent>().UUID);
+            Mango::Entity e2 = s.CreateEntity("ahl");
+            Mango::Logger::Warn("{}", e2.GetComponent<Mango::IDComponent>().UUID);
+            e = s.CreateEntity("hello2");
+            Mango::Logger::Warn("{}", e.GetComponent<Mango::IDComponent>().UUID);
+
             m_WindowClosedConnection =
                     Mango::Engine::GetEventBus().Connect<Mango::WindowClosedEvent>([this](const Mango::WindowClosedEvent& e) {
                         m_Running = false;

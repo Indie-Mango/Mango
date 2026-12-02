@@ -5,18 +5,31 @@
 #include <entt/entt.hpp>
 
 namespace Mango {
-    class Scene;
-
     class Entity
     {
     public:
-        ~Entity() = default;
+        ~Entity()
+        {
+            if (m_Scene)
+                Destroy();
+        }
 
-        Entity(const Entity& other) = default;
-        Entity& operator=(const Entity& other) = default;
+        Entity(const Entity& other) = delete;
+        Entity& operator=(const Entity& other) = delete;
 
         Entity(Entity&& other) = default;
-        Entity& operator=(Entity&& other) = default;
+        Entity& operator=(Entity&& other) noexcept
+        {
+            if (this == &other)
+                return *this;
+
+            Destroy();
+
+            std::swap(m_Entity, other.m_Entity);
+            std::swap(m_Scene, other.m_Scene);
+
+            return *this;
+        }
 
         template<typename... Types>
         bool HasComponent() const
@@ -52,10 +65,16 @@ namespace Mango {
         }
 
     private:
-        Entity(Scene* scene) : m_Scene(scene)
+        Entity(Scene* scene) : m_Scene(scene) { m_Entity = m_Scene->m_Registry.create(); }
+
+        void Destroy()
         {
-            m_Entity = m_Scene->m_Registry.create();
-            // TODO: Default components
+            if (m_Scene->IsValidEntity(*this))
+            {
+                m_Scene->DestroyEntity(*this);
+                m_Entity = entt::null;
+                m_Scene = nullptr;
+            }
         }
 
     private:
