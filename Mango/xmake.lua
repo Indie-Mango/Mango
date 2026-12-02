@@ -19,6 +19,8 @@ add_requires("imgui v1.92.9-docking", {
     }
 })
 
+add_requires("entt")
+
 target("Mango-Driver")
     set_kind("static")
     add_files("Driver/Vulkan/**.cpp")
@@ -34,6 +36,7 @@ target("Mango-Driver")
     add_packages("stb", {public = true})
     add_packages("fastgltf", {public = true})
     add_packages("imgui", {public = true})
+    add_packages("entt", {public = true})
 
     if is_mode("debug") then
         add_defines("MANGO_DEBUG", {public = true})
