@@ -6,7 +6,7 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
 
     struct VkShaderModulePair
     {
@@ -17,8 +17,8 @@ namespace Mango::Driver::Vulkan {
     class VkShaderCompiler
     {
     public:
-        VkShaderCompiler(VkRenderer* renderer, Path pipelineCache, Path outputDir);
-        ~VkShaderCompiler();
+        VkShaderCompiler(Path pipelineCache, Path outputDir) = delete;
+        ~VkShaderCompiler() = delete;
 
         VkShaderCompiler(const VkShaderCompiler&) = delete;
         VkShaderCompiler& operator=(const VkShaderCompiler&) = delete;
@@ -26,20 +26,20 @@ namespace Mango::Driver::Vulkan {
         VkShaderCompiler(VkShaderCompiler&&) = delete;
         VkShaderCompiler& operator=(VkShaderCompiler&&) = delete;
 
-        VkShaderModulePair CreateShaderModules(const File& vertShader, const File& fragShader) const;
+        static void Init(Path pipelineCachePath, Path outputDir);
+        static void Shutdown();
 
-        vk::PipelineCache GetPipelineCache() const { return m_PipelineCache; }
+        static VkShaderModulePair CreateShaderModules(const File& vertShader, const File& fragShader);
+        static vk::PipelineCache GetPipelineCache() { return m_PipelineCache; }
 
     private:
-        // TODO: Filesystem
         static std::vector<U32> Compile(const File& shader, shaderc_shader_kind kind);
-        vk::ShaderModule CreateModule(const std::vector<U32>& spv) const;
+        static vk::ShaderModule CreateModule(const std::vector<U32>& spv);
 
     private:
-        VkRenderer* m_Renderer = nullptr;
-        Path m_PipelineCachePath;
-        Path m_OutputDir;
+        inline static Path s_PipelineCachePath;
+        inline static Path s_OutputDir;
 
-        vk::PipelineCache m_PipelineCache;
+        inline static vk::PipelineCache m_PipelineCache;
     };
 } // namespace Mango::Driver::Vulkan

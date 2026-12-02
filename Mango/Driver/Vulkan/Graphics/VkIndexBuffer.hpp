@@ -4,12 +4,12 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
 
     class VkIndexBuffer : public IndexBuffer
     {
     public:
-        VkIndexBuffer(VkRenderer* renderer, const std::vector<U32>& indices);
+        VkIndexBuffer(const std::vector<U32>& indices);
         ~VkIndexBuffer() override;
 
         VkIndexBuffer(const VkIndexBuffer&) = delete;
@@ -23,8 +23,6 @@ namespace Mango::Driver::Vulkan {
         vk::Buffer GetBuffer() const { return m_Buffer; }
 
     private:
-        VkRenderer* m_Renderer = nullptr;
-
         vk::Buffer m_Buffer{};
         vk::DeviceMemory m_Memory{};
 

@@ -1,13 +1,11 @@
 #pragma once
 #include "Mango/Common/CommonTypes.hpp"
 
-#include <memory>
-
 namespace Mango {
     class Arena
     {
     public:
-        Arena(USize size) : m_Size(size), m_Ptr(static_cast<U8*>(operator new(size))) {}
+        Arena(USize size) : m_Size(size), m_Ptr(static_cast<std::byte*>(operator new(size))) {}
 
         ~Arena() { operator delete(m_Ptr); }
 
@@ -28,15 +26,17 @@ namespace Mango {
                 throw std::bad_alloc{};
             }
 
-            m_Offset = static_cast<U8*>(aligned) - m_Ptr + sizeof(T);
+            m_Offset = static_cast<std::byte*>(aligned) - m_Ptr + sizeof(T);
 
-            return std::construct_at(static_cast<T*>(aligned), std::forward<Args>(args)...);
+            return ::new (aligned) T{std::forward<Args>(args)...};
         }
 
         template<typename T>
         void Destroy(T* ptr)
         {
-            std::destroy_at(static_cast<T*>(ptr));
+            ptr->~T();
+
+            m_Offset -= sizeof(T);
         }
 
         USize Space() const { return m_Size - m_Offset; }
@@ -45,6 +45,6 @@ namespace Mango {
         USize m_Size = 0;
 
         USize m_Offset = 0;
-        U8* m_Ptr = nullptr;
+        std::byte* m_Ptr = nullptr;
     };
 } // namespace Mango

@@ -5,7 +5,7 @@ namespace Mango {
     class ImGuiContext
     {
     public:
-        static ImGuiContext* Create(Window* window, Renderer* renderer);
+        static ImGuiContext* Create(Window* window);
         virtual ~ImGuiContext() = default;
 
         ImGuiContext(const ImGuiContext&) = delete;

@@ -19,7 +19,7 @@ namespace Mango {
     class Window
     {
     public:
-        Window(Engine* engine, const WindowInfo& info);
+        Window(const WindowInfo& info);
         ~Window();
 
         Window(const Window&) = delete;
@@ -62,7 +62,6 @@ namespace Mango {
         struct Data
         {
             Window* Self = nullptr;
-            EventBus* EventBus = nullptr;
 
             std::string Title;
 

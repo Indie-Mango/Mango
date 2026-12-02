@@ -1,38 +1,72 @@
 ﻿#include "Renderer.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
-#include "Mango/Core/Core.hpp"
+#include "Mango/Base/Event.hpp"
+#include "Mango/Base/Window.hpp"
 #include "Mango/Debug/Profile.hpp"
+#include "Mango/Graphics/MaterialManager.hpp"
+#include "Mango/Graphics/PipelineManager.hpp"
+#include "Mango/Main/Engine.hpp"
+#include "Mango/Memory/Arena.hpp"
+#include "Mango/Renderer/RendererAPI.hpp"
+#include "Renderer3D.hpp"
 
 namespace Mango {
-    Renderer* Renderer::Create(const Window* window, EventBus& eventBus)
+    namespace {
+        EventConnection<WindowResizedEvent> s_WindowResizedConnection;
+    }
+
+    void Renderer::Init(Window* window)
     {
         MANGO_PROFILE_SCOPE()
 
-        switch (m_API)
-        {
-            case API::Vulkan:
-                return new Driver::Vulkan::VkRenderer(window, eventBus);
-        }
+        RendererAPI::Init(window);
 
-        Logger::Error("Renderer uses invalid or unsupported API");
-        MANGO_EXIT_PROGRAM();
-    }
+        PipelineManager::Init();
+        MaterialManager::Init();
 
-    void Renderer::OnWindowResize(const Window* window)
-    {
-        switch (m_API)
-        {
-            case API::Vulkan:
-                return reinterpret_cast<Driver::Vulkan::VkRenderer*>(this)->OnWindowResizeVk(window);
-        }
-    }
+        Renderer3D::Init();
 
-    Renderer::Renderer(EventBus& eventBus)
-    {
-        m_WindowResizedConnection = eventBus.Connect<WindowResizedEvent>([this](const WindowResizedEvent& e) {
-            OnWindowResize(e.Window);
+        s_WindowResizedConnection = Engine::GetEventBus().Connect<WindowResizedEvent>([](const WindowResizedEvent& e) {
+            RendererAPI::OnWindowResize(e.Window);
             return EventState::Continue;
         });
     }
+
+    void Renderer::Shutdown()
+    {
+        MANGO_PROFILE_SCOPE()
+
+        s_WindowResizedConnection.Disconnect();
+
+        Renderer3D::Shutdown();
+
+        MaterialManager::Shutdown();
+        PipelineManager::Shutdown();
+
+        RendererAPI::Shutdown();
+    }
+
+    bool Renderer::BeginFrame()
+    {
+        if (!RendererAPI::BeginFrame())
+            return false;
+
+        MaterialManager::UpdateMaterials();
+
+        return true;
+    }
+
+    void Renderer::EndFrame() { RendererAPI::EndFrame(); }
+
+    void Renderer::DrawIndexed(U32 indexCount) { RendererAPI::DrawIndexed(indexCount); }
+
+    void Renderer::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) { RendererAPI::SetVertexBuffer(vertexBuffer); }
+
+    void Renderer::SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer) { RendererAPI::SetIndexBuffer(indexBuffer); }
+
+    void Renderer::SetPipeline(PipelineHandle pipeline) { RendererAPI::SetPipeline(pipeline); }
+
+    void Renderer::WaitIdle() { RendererAPI::WaitIdle(); }
+
+    void Renderer::OnWindowResize(const Window* window) { RendererAPI::OnWindowResize(window); }
 } // namespace Mango

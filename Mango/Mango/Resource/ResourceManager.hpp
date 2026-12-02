@@ -10,44 +10,45 @@ namespace Mango {
     class ResourceManager
     {
     public:
-        ResourceManager() = default;
-        ~ResourceManager() = default;
-
         ResourceManager(const ResourceManager& other) = delete;
         ResourceManager& operator=(const ResourceManager& other) = delete;
 
         ResourceManager(ResourceManager&& other) = delete;
         ResourceManager& operator=(ResourceManager&& other) = delete;
 
-        template<typename T, typename... Args>
-        ResourceHandle CreateResource(Args&&... args)
-        {
-            m_Resources.emplace(m_CurrentHandle, Unique<T>::Create(std::forward<Args>(args)...));
+        static void Init() { s_Instance = new ResourceManager; }
 
-            return m_CurrentHandle++;
+        static void Shutdown() { delete s_Instance; }
+
+        template<typename T, typename... Args>
+        static ResourceHandle CreateResource(Args&&... args)
+        {
+            s_Instance->m_Resources.emplace(s_Instance->m_CurrentHandle, Unique<T>::Create(std::forward<Args>(args)...));
+
+            return s_Instance->m_CurrentHandle++;
         }
 
-        void Release(ResourceHandle handle)
+        static void Release(ResourceHandle handle)
         {
-            if (auto it = m_Resources.find(handle); it != m_Resources.end())
+            if (auto it = s_Instance->m_Resources.find(handle); it != s_Instance->m_Resources.end())
             {
                 UnloadResource(handle);
-                m_Resources.erase(it);
+                s_Instance->m_Resources.erase(it);
             }
         }
 
-        bool IsValid(PipelineHandle handle) const { return m_Resources.contains(handle); }
+        static bool IsValid(ResourceHandle handle) { return s_Instance->m_Resources.contains(handle); }
 
-        Resource* ToRaw(PipelineHandle handle) const
+        static Resource* ToRaw(ResourceHandle handle)
         {
             ASSERT(IsValid(handle), "Handle must be valid");
 
-            return m_Resources.at(handle).Raw();
+            return s_Instance->m_Resources.at(handle).Raw();
         }
 
-        bool LoadResource(ResourceHandle handle) const
+        static bool LoadResource(ResourceHandle handle)
         {
-            Resource* r = ToRaw(handle);
+            Resource* r = s_Instance->ToRaw(handle);
 
             if (r->IsLoaded())
                 r->Unload();
@@ -55,21 +56,21 @@ namespace Mango {
             return r->Load();
         }
 
-        void UnloadResource(ResourceHandle handle) const
+        static void UnloadResource(ResourceHandle handle)
         {
-            Resource* r = ToRaw(handle);
+            Resource* r = s_Instance->ToRaw(handle);
 
             if (r->IsLoaded())
                 r->Unload();
         }
 
-        bool IsResourceLoaded(ResourceHandle handle) const { return ToRaw(handle)->IsLoaded(); }
+        static bool IsResourceLoaded(ResourceHandle handle) { return s_Instance->ToRaw(handle)->IsLoaded(); }
 
-        const File& GetSource(ResourceHandle handle) const { return ToRaw(handle)->File; }
+        static const File& GetSource(ResourceHandle handle) { return s_Instance->ToRaw(handle)->File; }
 
-        void SetSource(ResourceHandle handle, const Path& src) const
+        static void SetSource(ResourceHandle handle, const Path& src)
         {
-            Resource* r = ToRaw(handle);
+            Resource* r = s_Instance->ToRaw(handle);
 
             if (r->IsLoaded())
                 r->Unload();
@@ -78,6 +79,12 @@ namespace Mango {
         }
 
     private:
+        ResourceManager() = default;
+        ~ResourceManager() = default;
+
+    private:
+        inline static ResourceManager* s_Instance = nullptr;
+
         std::map<ResourceHandle, Unique<Resource>> m_Resources;
         ResourceHandle m_CurrentHandle = 1;
     };

@@ -1,13 +1,13 @@
 ﻿#include "VkVertexBuffer.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Driver/Vulkan/VkUtils.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Debug/Profile.hpp"
 
 namespace Mango::Driver::Vulkan {
-    VkVertexBuffer::VkVertexBuffer(VkRenderer* renderer, const VertexBufferLayout& layout, U32 vertexCount, const void* data) :
-        VertexBuffer(layout, vertexCount), m_Renderer(renderer)
+    VkVertexBuffer::VkVertexBuffer(const VertexBufferLayout& layout, U32 vertexCount, const void* data) :
+        VertexBuffer(layout, vertexCount)
     {
         MANGO_PROFILE_SCOPE()
 
@@ -20,7 +20,7 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         d.destroyBuffer(m_StagingBuffer);
         d.free(m_StagingBufferMemory);
@@ -33,9 +33,9 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
-        vk::CommandBuffer transferCommandBuffer = m_Renderer->GetTransferCommandBufferRaw();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
+        vk::CommandBuffer transferCommandBuffer = VkRendererAPI::GetTransferCommandBufferRaw();
 
         if (!m_StagingBuffer)
         {
@@ -83,15 +83,16 @@ namespace Mango::Driver::Vulkan {
         vk::Result transferEndRes = transferCommandBuffer.end();
         ASSERT(transferEndRes == vk::Result::eSuccess, "Failed to end recording transfer command buffer");
 
-        m_Renderer->SubmitTransfer();
+        VkRendererAPI::SubmitTransfer();
+        VkRendererAPI::WaitForTransfer();
     }
 
     void VkVertexBuffer::Allocate()
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::BufferCreateInfo bufferInfo;
         bufferInfo.size = m_Size;

@@ -6,12 +6,24 @@
 #include "Mango/Resource/ResourceManager.hpp"
 
 namespace Mango {
-    Texture::Texture(Engine* engine, ResourceHandle picture)
+    Texture::Texture(ResourceHandle picture)
     {
         MANGO_PROFILE_SCOPE()
 
-        auto* rawPicture = reinterpret_cast<Picture*>(engine->GetResourceManager().ToRaw(picture));
-        m_Image = Image::Create(engine->GetRenderer(), rawPicture->Width, rawPicture->Height, ImageFormat::RGBA8Srgb, ImageType::Color,
-                                ImageUsage::Texture, rawPicture->Data);
+        auto* rawPicture = reinterpret_cast<Picture*>(ResourceManager::ToRaw(picture));
+        FromPicture(rawPicture);
+    }
+
+    Texture::Texture(const Picture* picture)
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        FromPicture(picture);
+    }
+
+    void Texture::FromPicture(const Picture* picture)
+    {
+        m_Image =
+                Image::Create(picture->Width, picture->Height, picture->Format, ImageType::Color, ImageUsage::Texture, picture->Data);
     }
 } // namespace Mango

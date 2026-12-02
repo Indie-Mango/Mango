@@ -4,20 +4,24 @@
 
 #include "Driver/Vulkan/Graphics/VkImage.hpp"
 #include "Mango/Debug/Profile.hpp"
+#include "Mango/Graphics/PipelineManager.hpp"
 
 namespace Mango::Driver::Vulkan {
-    VkMaterial::VkMaterial(VkRenderer* renderer, PipelineHandle pipeline) : m_Renderer(renderer), m_Pipeline(pipeline)
+    VkMaterial::VkMaterial(PipelineHandle pipeline) : m_Pipeline(pipeline)
     {
         MANGO_PROFILE_SCOPE()
 
-        auto* rawPipeline = reinterpret_cast<VkPipeline*>(m_Renderer->GetPipelineManager().ToRaw(m_Pipeline));
+        auto* rawPipeline = reinterpret_cast<VkPipeline*>(PipelineManager::ToRaw(m_Pipeline));
         const std::vector<vk::DescriptorSetLayout>& layouts = rawPipeline->GetDescriptorSetLayouts();
-        m_Sets = m_Renderer->AllocateDescriptorSet(layouts);
+        m_Sets = VkRendererAPI::AllocateDescriptorSet(layouts);
     }
 
     void VkMaterial::Update()
     {
         MANGO_PROFILE_SCOPE()
+
+        if (!m_Dirty)
+            return;
 
         for (auto& buffer : m_Buffers)
         {
@@ -35,7 +39,7 @@ namespace Mango::Driver::Vulkan {
             write.descriptorCount = 1;
             write.pBufferInfo = &bufferInfo;
 
-            m_Renderer->GetDevice().updateDescriptorSets(write, nullptr);
+            VkRendererAPI::GetDevice().updateDescriptorSets(write, nullptr);
         }
 
         for (auto& texture : m_Textures)
@@ -55,14 +59,18 @@ namespace Mango::Driver::Vulkan {
             write.descriptorCount = 1;
             write.pImageInfo = &imageInfo;
 
-            m_Renderer->GetDevice().updateDescriptorSets(write, nullptr);
+            VkRendererAPI::GetDevice().updateDescriptorSets(write, nullptr);
         }
+        
+        m_Dirty = false;
     }
 
     void VkMaterial::Bind()
     {
-        auto* rawPipeline = reinterpret_cast<VkPipeline*>(m_Renderer->GetPipelineManager().ToRaw(m_Pipeline));
-        m_Renderer->GetGraphicsCommandBufferRaw().bindDescriptorSets(vk::PipelineBindPoint::eGraphics, rawPipeline->GetLayout(), 0,
-                                                                     m_Sets, {});
+        Renderer::SetPipeline(m_Pipeline);
+
+        auto* rawPipeline = reinterpret_cast<VkPipeline*>(PipelineManager::ToRaw(m_Pipeline));
+        VkRendererAPI::GetGraphicsCommandBufferRaw().bindDescriptorSets(vk::PipelineBindPoint::eGraphics, rawPipeline->GetLayout(), 0,
+                                                                        m_Sets, {});
     }
 } // namespace Mango::Driver::Vulkan

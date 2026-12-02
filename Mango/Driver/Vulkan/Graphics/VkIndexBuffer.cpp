@@ -1,17 +1,17 @@
 ﻿#include "VkIndexBuffer.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Driver/Vulkan/VkUtils.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Debug/Profile.hpp"
 
 namespace Mango::Driver::Vulkan {
-    VkIndexBuffer::VkIndexBuffer(VkRenderer* renderer, const std::vector<U32>& indices) : IndexBuffer(indices), m_Renderer(renderer)
+    VkIndexBuffer::VkIndexBuffer(const std::vector<U32>& indices) : IndexBuffer(indices)
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = renderer->GetPhysicalDevice();
-        vk::Device d = renderer->GetDevice();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::BufferCreateInfo bufferInfo;
         bufferInfo.size = m_Size;
@@ -43,7 +43,7 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         d.destroyBuffer(m_StagingBuffer);
         d.free(m_StagingBufferMemory);
@@ -56,9 +56,9 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
-        vk::CommandBuffer transferCommandBuffer = m_Renderer->GetTransferCommandBufferRaw();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
+        vk::CommandBuffer transferCommandBuffer = VkRendererAPI::GetTransferCommandBufferRaw();
 
         ASSERT(data.size() * sizeof(U32) == m_Size, "Index buffer data must be of same size");
 
@@ -108,6 +108,7 @@ namespace Mango::Driver::Vulkan {
         vk::Result transferEndRes = transferCommandBuffer.end();
         ASSERT(transferEndRes == vk::Result::eSuccess, "Failed to end recording transfer command buffer");
 
-        m_Renderer->SubmitTransfer();
+        VkRendererAPI::SubmitTransfer();
+        VkRendererAPI::WaitForTransfer();
     }
 } // namespace Mango::Driver::Vulkan

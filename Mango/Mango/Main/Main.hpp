@@ -6,6 +6,7 @@ namespace Mango {
     {
     public:
         Main() = delete;
+        ~Main() = delete;
 
         static int Run(int argc, char** argv, Engine::AppCreateFunc appCreateFn);
     };

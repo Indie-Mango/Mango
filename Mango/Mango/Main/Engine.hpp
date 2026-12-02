@@ -15,36 +15,43 @@ namespace Mango {
     class Engine
     {
     public:
-        using AppCreateFunc = Application*(Engine* engine, const std::vector<std::string>& args);
+        using AppCreateFunc = Application*(const std::vector<std::string>& args);
 
     public:
-        Engine(std::vector<std::string>&& args, Arena& arena, AppCreateFunc appCreateFn);
-        ~Engine();
         Engine(const Engine&) = delete;
         Engine& operator=(const Engine&) = delete;
 
         Engine(Engine&&) = delete;
         Engine& operator=(Engine&&) = delete;
 
-        void Run();
+        static void Init(std::vector<std::string>&& args, Arena& arena, AppCreateFunc appCreateFn);
+        static void Shutdown(Arena& arena);
 
-        Arena& GetArena() const { return m_Arena; }
-        EventBus& GetEventBus() { return m_EventBus; }
-        ResourceManager& GetResourceManager() { return m_ResourceManager; }
+        static Arena& GetArena();
+        static EventBus& GetEventBus();
 
-        Window* GetWindow() const { return m_Window; }
-        Renderer* GetRenderer() const { return m_Renderer; }
+        static Window* GetWindow();
+
+    private:
+        Engine(std::vector<std::string>&& args, Arena& arena);
+        ~Engine();
+
+        static void Run();
+        void RunImpl();
+
+        void CreateState(AppCreateFunc appCreateFn);
 
     private:
         std::vector<std::string> m_Args;
 
         Arena& m_Arena;
         EventBus m_EventBus;
-        ResourceManager m_ResourceManager;
 
         Application* m_App = nullptr;
         Window* m_Window = nullptr;
-        Renderer* m_Renderer = nullptr;
         ImGuiContext* m_ImGuiContext = nullptr;
+
+        friend class Main;
+        friend class Arena;
     };
 } // namespace Mango

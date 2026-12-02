@@ -1,15 +1,17 @@
 ﻿#include "Window.hpp"
 
 #include "Mango/Core/Core.hpp"
+#include "Mango/Debug/Profile.hpp"
 #include "Mango/Main/Engine.hpp"
 
 #include <GLFW/glfw3.h>
 
 namespace Mango {
-    Window::Window(Engine* engine, const WindowInfo& info) : m_Data(info)
+    Window::Window(const WindowInfo& info) : m_Data(info)
     {
+        MANGO_PROFILE_SCOPE()
+
         m_Data.Self = this;
-        m_Data.EventBus = &engine->GetEventBus();
 
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         m_Window = glfwCreateWindow(static_cast<int>(m_Data.Width), static_cast<int>(m_Data.Height), m_Data.Title.c_str(), nullptr,
@@ -25,6 +27,8 @@ namespace Mango {
 
     Window::~Window()
     {
+        MANGO_PROFILE_SCOPE()
+        
         if (m_Data.Open)
         {
             Close();
@@ -74,7 +78,12 @@ namespace Mango {
         glfwSetWindowPos(m_Window, m_Data.XPos, m_Data.YPos);
     }
 
-    void Window::Close() const { glfwDestroyWindow(m_Window); }
+    void Window::Close() const
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        glfwDestroyWindow(m_Window);
+    }
 
     GLFWwindow* Window::GetNativeWindow() const { return m_Window; }
 
@@ -83,39 +92,49 @@ namespace Mango {
         glfwSetWindowCloseCallback(m_Window, [](GLFWwindow* window) {
             auto* data = static_cast<Data*>(glfwGetWindowUserPointer(window));
             data->Open = false;
-            data->EventBus->Emit(WindowClosedEvent{});
+            Engine::GetEventBus().Emit(WindowClosedEvent{});
         });
 
         glfwSetWindowPosCallback(m_Window, [](GLFWwindow* window, int xPos, int yPos) {
             auto* data = static_cast<Data*>(glfwGetWindowUserPointer(window));
             data->XPos = xPos;
             data->YPos = yPos;
-            data->EventBus->Emit(WindowMovedEvent{data->Self});
+            Engine::GetEventBus().Emit(WindowMovedEvent{data->Self});
         });
 
         glfwSetFramebufferSizeCallback(m_Window, [](GLFWwindow* window, int width, int height) {
             auto* data = static_cast<Data*>(glfwGetWindowUserPointer(window));
             data->Width = width;
             data->Height = height;
-            data->EventBus->Emit(WindowResizedEvent{data->Self});
+            Engine::GetEventBus().Emit(WindowResizedEvent{data->Self});
         });
 
         glfwSetWindowFocusCallback(m_Window, [](GLFWwindow* window, int focused) {
             auto* data = static_cast<Data*>(glfwGetWindowUserPointer(window));
             data->Focused = focused;
-            data->EventBus->Emit(WindowFocusedEvent{data->Self});
+            Engine::GetEventBus().Emit(WindowFocusedEvent{data->Self});
         });
 
         glfwSetWindowIconifyCallback(m_Window, [](GLFWwindow* window, int iconified) {
             auto* data = static_cast<Data*>(glfwGetWindowUserPointer(window));
             data->Minimized = iconified;
-            data->EventBus->Emit(WindowMinimizedEvent{data->Self});
+            Engine::GetEventBus().Emit(WindowMinimizedEvent{data->Self});
         });
     }
 
-    bool WindowContext::Create() { return glfwInit(); }
+    bool WindowContext::Create()
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        return glfwInit();
+    }
 
-    void WindowContext::Destroy() { glfwTerminate(); }
+    void WindowContext::Destroy()
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        glfwTerminate();
+    }
 
     void WindowContext::PollEvents() { glfwPollEvents(); }
 } // namespace Mango

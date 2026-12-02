@@ -6,18 +6,13 @@
 
 namespace Mango {
     // TODO: Different constructing system
-    Shared<Material> Material::Create(Renderer* renderer, PipelineHandle pipeline)
+    Shared<Material> Material::Create(PipelineHandle pipeline)
     {
         MANGO_PROFILE_SCOPE()
 
-        switch (Renderer::GetAPI())
-        {
-            case Renderer::API::Vulkan:
-                return Shared<Driver::Vulkan::VkMaterial>::Create(reinterpret_cast<Driver::Vulkan::VkRenderer*>(renderer), pipeline);
-        }
-
-        Logger::Error("Renderer uses invalid or unsupported API");
-        MANGO_EXIT_PROGRAM();
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkMaterial>::Create(pipeline);
+#endif
     }
 
     Shared<UniformBuffer>& Material::GetUniformBuffer(U32 set, U32 binding)
@@ -35,6 +30,8 @@ namespace Mango {
 
     void Material::SetUniformBuffer(U32 set, U32 binding, const Shared<UniformBuffer>& buffer)
     {
+        m_Dirty = true;
+        
         if (auto it = std::ranges::find_if(m_Buffers,
                                            [set, binding](const BufferBinding& bb) { return bb.Set == set && bb.Binding == binding; });
             it != m_Buffers.end())
@@ -61,6 +58,8 @@ namespace Mango {
 
     void Material::SetTexture(U32 set, U32 binding, const Texture& texture)
     {
+        m_Dirty = true;
+        
         if (auto it = std::ranges::find_if(
                     m_Textures, [set, binding](const TextureBinding& tb) { return tb.Set == set && tb.Binding == binding; });
             it != m_Textures.end())

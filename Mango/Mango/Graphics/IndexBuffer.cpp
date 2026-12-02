@@ -7,18 +7,13 @@
 #include "Mango/Renderer/Renderer.hpp"
 
 namespace Mango {
-    Shared<IndexBuffer> IndexBuffer::Create(Renderer* renderer, const std::vector<U32>& indices)
+    Shared<IndexBuffer> IndexBuffer::Create(const std::vector<U32>& indices)
     {
         MANGO_PROFILE_SCOPE()
 
-        switch (Renderer::GetAPI())
-        {
-            case Renderer::API::Vulkan:
-                return Shared<Driver::Vulkan::VkIndexBuffer>::Create(reinterpret_cast<Driver::Vulkan::VkRenderer*>(renderer), indices);
-        }
-
-        Logger::Error("Renderer uses invalid or unsupported API");
-        MANGO_EXIT_PROGRAM();
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkIndexBuffer>::Create(indices);
+#endif
     }
 
     IndexBuffer::IndexBuffer(const std::vector<U32>& indices) :

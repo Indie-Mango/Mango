@@ -1,16 +1,14 @@
 ﻿#pragma once
 #include "Mango/Common/CommonTypes.hpp"
 #include "Mango/Memory/Smart.hpp"
-#include "Mango/Renderer/Renderer.hpp"
 
 #include <vector>
-#include <vulkan/vulkan.hpp>
 
 namespace Mango {
     class IndexBuffer
     {
     public:
-        static Shared<IndexBuffer> Create(Renderer* renderer, const std::vector<U32>& indices);
+        static Shared<IndexBuffer> Create(const std::vector<U32>& indices);
         virtual ~IndexBuffer() = default;
 
         IndexBuffer(const IndexBuffer&) = delete;

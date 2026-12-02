@@ -58,8 +58,7 @@ namespace Mango {
     class Image
     {
     public:
-        static Shared<Image> Create(Renderer* renderer, U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage,
-                                    const void* data);
+        static Shared<Image> Create(U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data);
         virtual ~Image() = default;
 
         Image(const Image&) = delete;

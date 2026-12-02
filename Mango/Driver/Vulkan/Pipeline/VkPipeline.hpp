@@ -6,12 +6,12 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
 
     class VkPipeline : public Pipeline
     {
     public:
-        VkPipeline(VkRenderer* renderer, const PipelineInfo& info, const File& vertShader, const File& fragShader);
+        VkPipeline(const PipelineInfo& info, const File& vertShader, const File& fragShader);
         ~VkPipeline() override;
 
         VkPipeline(const VkPipeline&) = delete;
@@ -31,8 +31,6 @@ namespace Mango::Driver::Vulkan {
         void CreatePipeline(const PipelineInfo& info, const File& vertShader, const File& fragShader);
 
     private:
-        VkRenderer* m_Renderer = nullptr;
-
         vk::Pipeline m_Pipeline;
         vk::PipelineLayout m_Layout;
 

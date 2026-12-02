@@ -49,7 +49,7 @@ namespace Mango {
     class VertexBuffer
     {
     public:
-        static Shared<VertexBuffer> Create(Renderer* renderer, const VertexBufferLayout& layout, U32 vertexCount, const void* data);
+        static Shared<VertexBuffer> Create(const VertexBufferLayout& layout, U32 vertexCount, const void* data);
 
         virtual ~VertexBuffer() = default;
 

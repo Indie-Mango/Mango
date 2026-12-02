@@ -40,6 +40,8 @@ namespace Mango {
             if (this == &other)
                 return *this;
 
+            Disconnect();
+
             m_EventBus = std::exchange(other.m_EventBus, nullptr);
             m_Handle = std::exchange(other.m_Handle, 0);
 
@@ -60,6 +62,15 @@ namespace Mango {
         using EventCallback = std::function<EventState(const std::any&)>;
 
     public:
+        EventBus() = default;
+        ~EventBus() = default;
+
+        EventBus(const EventBus& other) = delete;
+        EventBus& operator=(const EventBus& other) = delete;
+
+        EventBus(EventBus&& other) = delete;
+        EventBus& operator=(EventBus&& other) = delete;
+
         template<typename T>
         bool Connected(EventConnectionHandle handle);
 

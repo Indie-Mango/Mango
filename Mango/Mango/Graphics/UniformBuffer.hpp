@@ -7,7 +7,7 @@ namespace Mango {
     class UniformBuffer
     {
     public:
-        static Shared<UniformBuffer> Create(Renderer* renderer, USize size);
+        static Shared<UniformBuffer> Create(USize size);
         virtual ~UniformBuffer() = default;
 
         UniformBuffer(const UniformBuffer&) = delete;

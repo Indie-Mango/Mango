@@ -1,17 +1,17 @@
 ﻿#include "VkUniformBuffer.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Driver/Vulkan/VkUtils.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Debug/Profile.hpp"
 
 namespace Mango::Driver::Vulkan {
-    VkUniformBuffer::VkUniformBuffer(VkRenderer* renderer, USize size) : m_Renderer(renderer), m_Size(size)
+    VkUniformBuffer::VkUniformBuffer(USize size) : m_Size(size)
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::BufferCreateInfo bufferInfo;
         bufferInfo.size = m_Size;
@@ -41,7 +41,7 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         d.destroyBuffer(m_Buffer);
         d.free(m_Memory);
@@ -53,7 +53,7 @@ namespace Mango::Driver::Vulkan {
 
         ASSERT(size <= m_Size, "Given size must be smaller or equal to buffer size");
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::ResultValue<void*> mappedRes = d.mapMemory(m_Memory, 0, m_Size);
         ASSERT(mappedRes.result == vk::Result::eSuccess, "Failed to map buffer memory");

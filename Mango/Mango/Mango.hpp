@@ -11,11 +11,14 @@
 #include "Mango/Base/Event.hpp"
 #include "Mango/Base/Window.hpp"
 
+#include "Mango/Renderer/Light.hpp"
 #include "Mango/Renderer/Renderer.hpp"
+#include "Mango/Renderer/Renderer3D.hpp"
 
 #include "Mango/Graphics/Image.hpp"
 #include "Mango/Graphics/IndexBuffer.hpp"
 #include "Mango/Graphics/Material.hpp"
+#include "Mango/Graphics/MaterialManager.hpp"
 #include "Mango/Graphics/Pipeline.hpp"
 #include "Mango/Graphics/PipelineManager.hpp"
 #include "Mango/Graphics/Texture.hpp"
@@ -29,3 +32,5 @@
 #include "Mango/Common/CommonTypes.hpp"
 
 #include "Mango/Debug/Profile.hpp"
+
+#include <imgui.h>

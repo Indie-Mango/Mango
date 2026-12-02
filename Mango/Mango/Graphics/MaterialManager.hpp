@@ -3,74 +3,83 @@
 #include "Mango/Core/Core.hpp"
 #include "Mango/Graphics/Material.hpp"
 
+#include <ranges>
+
 namespace Mango {
     class MaterialManager
     {
     public:
-        MaterialManager() = default;
-        ~MaterialManager() = default;
-
         MaterialManager(const MaterialManager& other) = delete;
         MaterialManager& operator=(const MaterialManager& other) = delete;
 
         MaterialManager(MaterialManager&& other) = delete;
         MaterialManager& operator=(MaterialManager&& other) = delete;
 
+        static void Init() { s_Instance = new MaterialManager; }
+
+        static void Shutdown() { delete s_Instance; }
+
         template<typename... Args>
-        MaterialHandle CreateMaterial(Args&&... args)
+        static MaterialHandle CreateMaterial(Args&&... args)
         {
-            ASSERT(m_CurrentHandle < UINT64_MAX, "Cannot have 2^64 materials");
+            ASSERT(s_Instance->m_CurrentHandle < UINT64_MAX, "Cannot have 2^64 materials");
 
-            m_Materials.emplace(m_CurrentHandle, Material::Create(std::forward<Args>(args)...));
+            s_Instance->m_Materials.emplace(s_Instance->m_CurrentHandle, Material::Create(std::forward<Args>(args)...));
 
-            return m_CurrentHandle++;
+            return s_Instance->m_CurrentHandle++;
         }
 
-        void Release(MaterialHandle handle)
+        static void Release(MaterialHandle handle)
         {
-            if (auto it = m_Materials.find(handle); it != m_Materials.end())
+            if (auto it = s_Instance->m_Materials.find(handle); it != s_Instance->m_Materials.end())
             {
-                m_Materials.erase(it);
+                s_Instance->m_Materials.erase(it);
             }
         }
 
-        bool IsValid(MaterialHandle handle) const { return m_Materials.contains(handle); }
+        static bool IsValid(MaterialHandle handle) { return s_Instance->m_Materials.contains(handle); }
 
-        Material* ToRaw(MaterialHandle handle) const
+        static Material* ToRaw(MaterialHandle handle)
         {
             ASSERT(IsValid(handle), "Handle must be valid");
 
-            return m_Materials.at(handle).Raw();
+            return s_Instance->m_Materials.at(handle).Raw();
         }
 
-        Shared<UniformBuffer>& GetUniformBuffer(MaterialHandle handle, U32 set, U32 binding) const
+        static Shared<UniformBuffer>& GetUniformBuffer(MaterialHandle handle, U32 set, U32 binding)
         {
             return ToRaw(handle)->GetUniformBuffer(set, binding);
         }
 
-        void SetUniformBuffer(MaterialHandle handle, U32 set, U32 binding, const Shared<UniformBuffer>& buffer) const
+        static void SetUniformBuffer(MaterialHandle handle, U32 set, U32 binding, const Shared<UniformBuffer>& buffer)
         {
             ToRaw(handle)->SetUniformBuffer(set, binding, buffer);
         }
 
-        Texture& GetTexture(MaterialHandle handle, U32 set, U32 binding) const { return ToRaw(handle)->GetTexture(set, binding); }
+        static Texture& GetTexture(MaterialHandle handle, U32 set, U32 binding) { return ToRaw(handle)->GetTexture(set, binding); }
 
-        void SetTexture(MaterialHandle handle, U32 set, U32 binding, const Texture& texture) const
+        static void SetTexture(MaterialHandle handle, U32 set, U32 binding, const Texture& texture)
         {
             ToRaw(handle)->SetTexture(set, binding, texture);
         }
 
-        void UpdateMaterials() const
+        static void UpdateMaterials()
         {
-            for (auto& m : m_Materials | std::views::values)
+            for (auto& m : s_Instance->m_Materials | std::views::values)
             {
                 m->Update();
             }
         }
 
-        void Bind(MaterialHandle handle) const { ToRaw(handle)->Bind(); }
+        static void Bind(MaterialHandle handle) { ToRaw(handle)->Bind(); }
 
     private:
+        MaterialManager() = default;
+        ~MaterialManager() = default;
+
+    private:
+        inline static MaterialManager* s_Instance = nullptr;
+
         std::map<MaterialHandle, Shared<Material>> m_Materials;
         U64 m_CurrentHandle = 1;
     };

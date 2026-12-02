@@ -1,186 +1,128 @@
 #include "Mango/Mango.hpp"
 
-#include <imgui.h>
-
 namespace {
-    struct MVP
+    struct alignas(16) CameraData
+    {
+        glm::mat4 View{1.0f};
+        glm::mat4 Projection{1.0f};
+        glm::vec4 CameraPosition{};
+    };
+
+    struct alignas(16) ObjectData
     {
         glm::mat4 Model{1.0f};
-        glm::mat4 View{1.0f};
-        glm::mat4 Proj{1.0f};
     };
 
     class Sandbox : public Mango::Application
     {
     public:
-        Sandbox(Mango::Engine* engine) : Application(engine)
+        Sandbox()
         {
             m_WindowClosedConnection =
-                    engine->GetEventBus().Connect<Mango::WindowClosedEvent>([this](const Mango::WindowClosedEvent& e) {
+                    Mango::Engine::GetEventBus().Connect<Mango::WindowClosedEvent>([this](const Mango::WindowClosedEvent& e) {
                         m_Running = false;
                         return Mango::EventState::Continue;
                     });
 
-            Mango::Renderer* renderer = engine->GetRenderer();
+            Mango::Window* window = Mango::Engine::GetWindow();
+            m_CameraData.Projection = glm::perspectiveZO(
+                    glm::radians(45.0f), static_cast<Mango::F32>(window->GetWidth()) / static_cast<Mango::F32>(window->GetHeight()),
+                    0.01f, 1000.0f);
+            m_CameraData.Projection[1][1] *= -1.0f;
+            m_CameraData.CameraPosition = glm::vec4{0.0f, 0.0f, -10.0f, 0.0f};
+            m_CameraData.View = glm::lookAt(glm::vec3(m_CameraData.CameraPosition), glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+            m_Mesh = Mango::ResourceManager::CreateResource<Mango::Mesh>("Sandbox/Assets/Models/DamagedHelmet/DamagedHelmet.gltf");
+            Mango::ResourceManager::LoadResource(m_Mesh);
+            auto* rawMesh = reinterpret_cast<Mango::Mesh*>(Mango::ResourceManager::ToRaw(m_Mesh));
+            m_Renderables.reserve(rawMesh->SubMeshes.size());
 
-            Mango::ResourceManager& resourceManager = engine->GetResourceManager();
-            Mango::ResourceHandle pictureResource =
-                    resourceManager.CreateResource<Mango::Picture>("Sandbox/Assets/Textures/Smiley.png");
-            if (!resourceManager.LoadResource(pictureResource))
+            m_ObjectUniformBuffers.resize(rawMesh->SubMeshes.size());
+
+            m_LightData.LightCount.x = 1;
+            m_LightData.Lights[0].Type.x = Mango::Light::Point;
+            m_LightUniformBuffer = Mango::UniformBuffer::Create(sizeof(Mango::LightData));
+            m_LightUniformBuffer->Write(&m_LightData, sizeof(m_LightData));
+
+            for (Mango::U32 i = 0; i < rawMesh->SubMeshes.size(); i++)
             {
-                MANGO_EXIT_PROGRAM();
+                m_Renderables.push_back(
+                        Mango::Renderable3D{.Resource = m_Mesh, .SubmeshIdx = i, .Material = rawMesh->SubMeshes[i].Material});
+
+                Mango::MaterialHandle m = rawMesh->SubMeshes[i].Material;
+
+                auto ub = Mango::UniformBuffer::Create(sizeof(CameraData));
+                ub->Write(&m_CameraData, sizeof(m_CameraData));
+                Mango::MaterialManager::SetUniformBuffer(m, 0, 0, ub);
+
+                ub = Mango::UniformBuffer::Create(sizeof(ObjectData));
+                ub->Write(&m_ObjectData, sizeof(m_ObjectData));
+                Mango::MaterialManager::SetUniformBuffer(m, 0, 1, ub);
+
+                m_ObjectUniformBuffers[i] = ub;
+
+                Mango::MaterialManager::SetUniformBuffer(m, 0, 2, m_LightUniformBuffer);
             }
-
-            m_Texture = Mango::Texture{engine, pictureResource};
-            resourceManager.Release(pictureResource);
-
-            Mango::PipelineInfo pipelineInfo;
-
-            // clang-format off
-            Mango::PipelineLayout layout{
-            .DescriptorSets = {
-            // Set 0: Renderer / Scene
-            {
-                .Descriptors = {
-                    {
-                        .Binding = 0,
-                        .Type = Mango::PipelineDescriptorType::UniformBuffer
-                    }, // Camera
-
-                    {
-                        .Binding = 1,
-                        .Type = Mango::PipelineDescriptorType::UniformBuffer
-                    }, // Object / Model
-
-                    {
-                        .Binding = 2,
-                        .Type = Mango::PipelineDescriptorType::UniformBuffer
-                    }, // Lights
-                },
-                .Set = 0,
-                .Stage = Mango::PipelineStage::All
-            },
-
-            // Set 1: Material
-            {
-                .Descriptors = {
-                    {
-                        .Binding = 0,
-                        .Type = Mango::PipelineDescriptorType::UniformBuffer
-                    }, // Material PBR properties
-
-                    {
-                        .Binding = 1,
-                        .Type = Mango::PipelineDescriptorType::Texture
-                    }, // Base color
-
-                    {
-                        .Binding = 2,
-                        .Type = Mango::PipelineDescriptorType::Texture
-                    }, // Metallic / Roughness
-
-                    {
-                        .Binding = 3,
-                        .Type = Mango::PipelineDescriptorType::Texture
-                    }, // Normal map
-
-                    {
-                        .Binding = 4,
-                        .Type = Mango::PipelineDescriptorType::Texture
-                    }, // Occlusion
-
-                    {
-                        .Binding = 5,
-                        .Type = Mango::PipelineDescriptorType::Texture
-                    }, // Emissive
-                },
-                .Set = 1,
-                .Stage = Mango::PipelineStage::Fragment
-            }
-                }
-            };
-            // clang-format on
-
-            pipelineInfo.PipelineLayout = layout;
-
-            Mango::PipelineManager& pipelineManager = renderer->GetPipelineManager();
-            Mango::MaterialManager& materialManager = renderer->GetMaterialManager();
-
-            Mango::File vertShader{"Sandbox/Assets/Shaders/Basic.vert", Mango::FileMode::Read};
-            Mango::File fragShader{"Sandbox/Assets/Shaders/Basic.frag", Mango::FileMode::Read};
-            m_pbrPipeline = pipelineManager.CreatePipeline(engine->GetRenderer(), pipelineInfo, vertShader, fragShader);
-
-            m_Material = materialManager.CreateMaterial(engine->GetRenderer(), m_pbrPipeline);
-            m_UniformBuffer = Mango::UniformBuffer::Create(engine->GetRenderer(), 3 * sizeof(glm::mat4));
-            materialManager.SetUniformBuffer(m_Material, 0, 0, m_UniformBuffer);
-            materialManager.SetTexture(m_Material, 1, 0, m_Texture);
-
-            Mango::Window* window = engine->GetWindow();
-            m_MVP.Proj = glm::perspectiveZO(
-                    45.0f, static_cast<Mango::F32>(window->GetWidth()) / static_cast<Mango::F32>(window->GetHeight()), 0.01f, 1000.0f);
-            m_MVP.View = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -10.0f});
-            m_MVP.View[1][1] *= -1;
-
-            m_MVP.Model = glm::translate(glm::mat4{1.0f}, {0.0f, 0.0f, -5.0f});
         }
 
         ~Sandbox() override
         {
-            m_Engine->GetRenderer()->GetMaterialManager().Release(m_Material);
+            Mango::ResourceManager::Release(m_Mesh);
 
-            m_Engine->GetRenderer()->GetPipelineManager().Release(m_pbrPipeline);
+            Mango::PipelineManager::Release(Mango::Renderer3D::GetPbrPipeline());
         }
 
-        void Update(Mango::F32 ts) override
+        void Update(Mango::F32 ts) override {}
+
+        void Render(Mango::F32 ts) const override { Mango::Renderer3D::DrawList(m_Renderables); }
+
+        void ImGuiRender(Mango::F32 ts) override
         {
-            Mango::Window* window = m_Engine->GetWindow();
-            if (window->IsKeyPressed(Mango::Key::W))
-                m_Position.y += ts;
-            if (window->IsKeyPressed(Mango::Key::S))
-                m_Position.y -= ts;
-            if (window->IsKeyPressed(Mango::Key::A))
-                m_Position.x -= ts;
-            if (window->IsKeyPressed(Mango::Key::D))
-                m_Position.x += ts;
+            ImGui::Begin("Settings");
+            if (ImGui::InputFloat3("Object pos", &m_Position[0]) || ImGui::SliderFloat("Object scale", &m_Scale[0], 0.01f, 2.0f))
+            {
+                m_Scale = glm::vec3{m_Scale.x};
 
-            m_MVP.Model = glm::translate(glm::mat4{1.0f}, m_Position);
-        }
+                m_ObjectData.Model = glm::scale(glm::mat4{1.0f}, m_Scale) * glm::translate(glm::mat4{1.0f}, m_Position);
+                for (auto& ub : m_ObjectUniformBuffers)
+                    ub->Write(&m_ObjectData, sizeof(ObjectData));
+            }
 
-        void Render(Mango::F32 ts, Mango::Renderer* renderer) const override
-        {
-            m_UniformBuffer->Write(&m_MVP, sizeof(m_MVP));
+            ImGui::NewLine();
 
-            Mango::MaterialManager& materialManager = renderer->GetMaterialManager();
-            materialManager.UpdateMaterials();
+            if (ImGui::InputFloat("light intensity", &m_LightData.Lights[0].Params.x))
+            {
+                m_LightUniformBuffer->Write(&m_LightData, sizeof(m_LightData));
+            }
 
-            renderer->SetPipeline(m_pbrPipeline);
+            if (ImGui::InputFloat3("light color", glm::value_ptr(m_LightData.Lights[0].Color)))
+            {
+                m_LightUniformBuffer->Write(&m_LightData, sizeof(m_LightData));
+            }
 
-            materialManager.Bind(m_Material);
-        }
+            if (ImGui::InputFloat3("light pos", glm::value_ptr(m_LightData.Lights[0].Position)))
+            {
+                m_LightUniformBuffer->Write(&m_LightData, sizeof(m_LightData));
+            }
 
-        void ImGuiRender(Mango::F32 ts) const override
-        {
-            ImGui::Begin("Engine data");
-            ImGui::Value("Time step: ", ts);
             ImGui::End();
         }
 
     private:
         Mango::EventConnection<Mango::WindowClosedEvent> m_WindowClosedConnection;
 
-        Mango::PipelineHandle m_pbrPipeline;
-        Mango::MaterialHandle m_Material;
-        Mango::Shared<Mango::UniformBuffer> m_UniformBuffer;
-        Mango::Texture m_Texture;
-        MVP m_MVP;
+        std::vector<Mango::Shared<Mango::UniformBuffer>> m_ObjectUniformBuffers;
+        Mango::Shared<Mango::UniformBuffer> m_LightUniformBuffer;
+        CameraData m_CameraData;
+        ObjectData m_ObjectData;
+        Mango::LightData m_LightData{};
 
         glm::vec3 m_Position{0.0f};
+        glm::vec3 m_Scale{1.0f};
+        Mango::ResourceHandle m_Mesh;
+        std::vector<Mango::Renderable3D> m_Renderables;
     };
 
-    Mango::Application* CreateApp(Mango::Engine* engine, [[maybe_unused]] const std::vector<std::string>& args)
-    {
-        return new Sandbox(engine);
-    }
+    Mango::Application* CreateApp([[maybe_unused]] const std::vector<std::string>& args) { return new Sandbox; }
 } // namespace
 
 int main(int argc, char** argv) { return Mango::Main::Run(argc, argv, CreateApp); }

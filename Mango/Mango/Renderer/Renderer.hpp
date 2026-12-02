@@ -1,28 +1,19 @@
 ﻿#pragma once
-#include "Mango/Base/Window.hpp"
-
 #include "Mango/Base/Event.hpp"
-#include "Mango/Graphics/MaterialManager.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
+#include "Mango/Common/CommonTypes.hpp"
+#include "Mango/Memory/Arena.hpp"
 #include "Mango/Memory/Smart.hpp"
 
 namespace Mango {
-    class Pipeline;
     class IndexBuffer;
     class VertexBuffer;
-    class Image;
+    class Window;
 
     class Renderer
     {
     public:
-        enum class API : U8
-        {
-            Vulkan
-        };
-
-    public:
-        static Renderer* Create(const Window* window, EventBus& eventBus);
-        virtual ~Renderer() = default;
+        Renderer() = delete;
+        ~Renderer() = default;
 
         Renderer(const Renderer&) = delete;
         Renderer& operator=(const Renderer&) = delete;
@@ -30,35 +21,20 @@ namespace Mango {
         Renderer(Renderer&&) = delete;
         Renderer& operator=(Renderer&&) = delete;
 
-        virtual bool BeginFrame() = 0;
-        virtual void EndFrame() = 0;
+        static void Init(Window* window);
+        static void Shutdown();
 
-        virtual void DrawIndexed(U32 indexCount) = 0;
+        static bool BeginFrame();
+        static void EndFrame();
 
-        virtual void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) = 0;
-        virtual void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer) = 0;
-        virtual void SetPipeline(PipelineHandle pipeline) = 0;
+        static void DrawIndexed(U32 indexCount);
 
-        virtual void WaitIdle() = 0;
+        static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer);
+        static void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer);
+        static void SetPipeline(PipelineHandle pipeline);
 
-        void OnWindowResize(const Window* window);
+        static void WaitIdle();
 
-        PipelineManager& GetPipelineManager() { return m_PipelineManager; }
-        MaterialManager& GetMaterialManager() { return m_MaterialManager; }
-
-        static API GetAPI() { return m_API; }
-
-    protected:
-        Renderer(EventBus& eventBus);
-
-    protected:
-        Shared<Image> m_TargetImage;
-
-        PipelineManager m_PipelineManager;
-        MaterialManager m_MaterialManager;
-
-    private:
-        EventConnection<WindowResizedEvent> m_WindowResizedConnection;
-        inline static auto m_API = API::Vulkan;
+        static void OnWindowResize(const Window* window);
     };
 } // namespace Mango

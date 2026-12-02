@@ -8,20 +8,11 @@
 #include "Mango/Renderer/Renderer.hpp"
 
 namespace Mango {
-    Shared<Image> Image::Create(Renderer* renderer, U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage,
-                                const void* data)
+    Shared<Image> Image::Create(U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data)
     {
-        MANGO_PROFILE_SCOPE()
-
-        switch (Renderer::GetAPI())
-        {
-            case Renderer::API::Vulkan:
-                return Shared<Driver::Vulkan::VkImage>::Create(reinterpret_cast<Driver::Vulkan::VkRenderer*>(renderer), width, height,
-                                                               format, type, usage, data);
-        }
-
-        Logger::Error("Renderer uses invalid or unsupported API");
-        MANGO_EXIT_PROGRAM();
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkImage>::Create(width, height, format, type, usage, data);
+#endif
     }
 
     Image::Image(U32 width, U32 height, ImageFormat format) : m_Width(width), m_Height(height), m_Format(format) {}

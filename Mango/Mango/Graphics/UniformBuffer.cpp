@@ -6,17 +6,12 @@
 #include "Mango/Renderer/Renderer.hpp"
 
 namespace Mango {
-    Shared<UniformBuffer> UniformBuffer::Create(Renderer* renderer, USize size)
+    Shared<UniformBuffer> UniformBuffer::Create(USize size)
     {
         MANGO_PROFILE_SCOPE()
 
-        switch (Renderer::GetAPI())
-        {
-            case Renderer::API::Vulkan:
-                return Shared<Driver::Vulkan::VkUniformBuffer>::Create(reinterpret_cast<Driver::Vulkan::VkRenderer*>(renderer), size);
-        }
-
-        Logger::Error("Renderer uses invalid or unsupported API");
-        MANGO_EXIT_PROGRAM();
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkUniformBuffer>::Create(size);
+#endif
     }
 } // namespace Mango

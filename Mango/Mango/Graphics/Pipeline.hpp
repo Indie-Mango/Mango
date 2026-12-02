@@ -90,8 +90,7 @@ namespace Mango {
     class Pipeline
     {
     public:
-        static Shared<Pipeline> Create(Renderer* renderer, const PipelineInfo& pipelineInfo, const File& vertShader,
-                                       const File& fragShader);
+        static Shared<Pipeline> Create(const PipelineInfo& pipelineInfo, const File& vertShader, const File& fragShader);
         virtual ~Pipeline() = default;
 
         Pipeline(const Pipeline&) = delete;

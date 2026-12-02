@@ -1,9 +1,11 @@
 ﻿#include "Resource.hpp"
 
 #include "Mango/Graphics/IndexBuffer.hpp"
+#include "Mango/Graphics/MaterialManager.hpp"
 #include "Mango/Graphics/UniformBuffer.hpp"
 #include "Mango/Graphics/VertexBuffer.hpp"
 #include "Mango/Main/Engine.hpp"
+#include "Mango/Renderer/Renderer3D.hpp"
 
 #include <fastgltf/core.hpp>
 #include <fastgltf/tools.hpp>
@@ -19,7 +21,7 @@ namespace Mango {
             return false;
 
         int w, h, c;
-        Data = stbi_load(File.String().c_str(), &w, &h, &c, STBI_rgb_alpha);
+        Data = reinterpret_cast<std::byte*>(stbi_load(File.String().c_str(), &w, &h, &c, STBI_rgb_alpha));
 
         Width = w;
         Height = h;
@@ -53,17 +55,17 @@ namespace Mango {
 
         if (data.error() != fastgltf::Error::None)
         {
-            Logger::Error("Failed to open glTF file");
+            Logger::Error("Failed to open glTF file {}", File.String());
             return false;
         }
 
-        constexpr auto options = fastgltf::Options::LoadExternalBuffers;
+        constexpr auto options = fastgltf::Options::LoadExternalBuffers | fastgltf::Options::LoadExternalImages;
 
         auto result = parser.loadGltf(data.get(), File.GetPath().parent_path(), options);
 
         if (result.error() != fastgltf::Error::None)
         {
-            Logger::Error("Failed to parse glTF file");
+            Logger::Error("Failed to parse glTF file: {}", fastgltf::getErrorMessage(result.error()));
             return false;
         }
 
@@ -142,9 +144,9 @@ namespace Mango {
 
                 SubMesh submesh;
                 submesh.VertexBuffer = VertexBuffer::Create(
-                        Renderer, VertexBufferLayout{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2},
+                        VertexBufferLayout{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2},
                         static_cast<U32>(vertices.size()), vertices.data());
-                submesh.IndexBuffer = IndexBuffer::Create(Renderer, indices);
+                submesh.IndexBuffer = IndexBuffer::Create(indices);
                 submesh.Material = Materials[primitive.materialIndex.value()];
 
                 SubMeshes.push_back(std::move(submesh));
@@ -167,36 +169,31 @@ namespace Mango {
     {
         struct alignas(16) PBRMaterialData
         {
-            glm::vec4 BaseColorFactor = {1.f, 1.f, 1.f, 1.f};
-            glm::vec4 EmissiveFactor = {0.f, 0.f, 0.f, 0.f};
+            glm::vec4 BaseColorFactor{1.0f, 1.0f, 1.0f, 1.0f};
+            glm::vec4 EmissiveFactor{0.0f, 0.0f, 0.0f, 0.0f};
 
-            float MetallicFactor = 1.f;
-            float RoughnessFactor = 1.f;
+            float MetallicFactor = 1.0f;
+            float RoughnessFactor = 1.0f;
             float AlphaCutoff = 0.5f;
             U32 Flags = 0;
         };
 
-        enum PBRMaterialFlags : U32
+        enum PBRMaterialFlags : U8
         {
             HasBaseColorTexture = 1u << 0,
             HasMetallicRoughnessTexture = 1u << 1,
             AlphaMask = 1u << 2,
-
             HasNormalTexture = 1u << 3,
             HasOcclusionTexture = 1u << 4,
             HasEmissiveTexture = 1u << 5
         };
 
-        auto& manager = Renderer->GetMaterialManager();
+        MaterialHandle material = MaterialManager::CreateMaterial(Renderer3D::GetPbrPipeline());
+        Renderer3D::SetDefaultMaterialTextures(material);
 
-        // 1. Create engine material.
-        // Adjust arguments to your Material::Create signature.
-        MaterialHandle material = manager.CreateMaterial(nullptr, 0); // TODO
-
-        // 2. Convert glTF properties.
         const auto& pbr = src.pbrData;
 
-        PBRMaterialData data{};
+        PBRMaterialData data;
 
         data.BaseColorFactor = {static_cast<float>(pbr.baseColorFactor[0]), static_cast<float>(pbr.baseColorFactor[1]),
                                 static_cast<float>(pbr.baseColorFactor[2]), static_cast<float>(pbr.baseColorFactor[3])};
@@ -213,21 +210,118 @@ namespace Mango {
         if (src.alphaMode == fastgltf::AlphaMode::Mask)
             data.Flags |= AlphaMask;
 
-        // 3. Import textures and bind material descriptors.
-        // These helpers are engine-specific and should be
-        // implemented using your existing Texture API.
+        auto getImageBytes = [&](std::size_t imageIndex) -> std::optional<std::vector<std::byte>> {
+            if (imageIndex >= asset.images.size())
+                return std::nullopt;
+
+            const auto& image = asset.images[imageIndex];
+
+            std::vector<std::byte> result;
+
+            const bool success = std::visit(
+                    [&]<typename T1>(const T1& source) -> bool {
+                        using T = std::decay_t<T1>;
+
+                        if constexpr (std::is_same_v<T, fastgltf::sources::Array> || std::is_same_v<T, fastgltf::sources::Vector> ||
+                                      std::is_same_v<T, fastgltf::sources::ByteView>)
+                        {
+                            result.assign(source.bytes.begin(), source.bytes.end());
+
+                            return !result.empty();
+                        } else if constexpr (std::is_same_v<T, fastgltf::sources::BufferView>)
+                        {
+                            if (source.bufferViewIndex >= asset.bufferViews.size())
+                                return false;
+
+                            const auto& view = asset.bufferViews[source.bufferViewIndex];
+
+                            if (view.bufferIndex >= asset.buffers.size())
+                                return false;
+
+                            const auto& buffer = asset.buffers[view.bufferIndex];
+
+                            return std::visit(
+                                    [&]<typename T2>(const T2& bufferSource) -> bool {
+                                        using B = std::decay_t<T2>;
+
+                                        if constexpr (std::is_same_v<B, fastgltf::sources::Array> ||
+                                                      std::is_same_v<B, fastgltf::sources::Vector> ||
+                                                      std::is_same_v<B, fastgltf::sources::ByteView>)
+                                        {
+                                            const auto& bytes = bufferSource.bytes;
+
+                                            if (view.byteOffset > bytes.size() || view.byteLength > bytes.size() - view.byteOffset)
+                                            {
+                                                return false;
+                                            }
+
+                                            const auto* begin = bytes.data() + view.byteOffset;
+
+                                            result.assign(begin, begin + view.byteLength);
+
+                                            return true;
+                                        } else
+                                        {
+                                            return false;
+                                        }
+                                    },
+                                    buffer.data);
+                        } else
+                        {
+                            return false;
+                        }
+                    },
+                    image.data);
+
+            if (!success || result.empty())
+                return std::nullopt;
+
+            return result;
+        };
 
         auto importTexture = [&](std::size_t textureIndex, U32 binding, U32 flag, bool srgb) {
-            const auto& gltfTexture = asset.textures.at(textureIndex);
+            if (textureIndex >= asset.textures.size())
+                return;
 
-            // Implement:
-            // - Resolve gltfTexture.imageIndex
-            // - Load image bytes from asset.images
-            // - Decode image
-            // - Create Mango::Texture with correct format
-            // - Cache by image + sampler + color space
+            const auto& gltfTexture = asset.textures[textureIndex];
 
-            // manager.SetTexture(material, 1, binding, texture);
+            if (!gltfTexture.imageIndex.has_value())
+                return;
+
+            auto encodedBytes = getImageBytes(*gltfTexture.imageIndex);
+
+            if (!encodedBytes)
+            {
+                Logger::Error("Failed to load image for binding {}", binding);
+                return;
+            }
+
+            if (encodedBytes->size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+                return;
+
+            int width = 0;
+            int height = 0;
+            int channels = 0;
+
+            stbi_uc* decoded =
+                    stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(encodedBytes->data()),
+                                          static_cast<int>(encodedBytes->size()), &width, &height, &channels, STBI_rgb_alpha);
+
+            if (!decoded)
+            {
+                Logger::Error("Failed to decode image: {}", stbi_failure_reason());
+                return;
+            }
+
+            Picture picture{static_cast<U32>(width), static_cast<U32>(height), 4u, reinterpret_cast<std::byte*>(decoded),
+                            srgb ? ImageFormat::RGBA8Srgb : ImageFormat::RGBA8Unorm};
+
+            Texture texture(&picture);
+
+            MaterialManager::SetTexture(material, 1, binding, texture);
+
+            picture.Unload();
+
             data.Flags |= flag;
         };
 
@@ -256,9 +350,11 @@ namespace Mango {
             importTexture(src.emissiveTexture->textureIndex, 5, HasEmissiveTexture, true);
         }
 
-        Shared<UniformBuffer> buffer = UniformBuffer::Create(Renderer, sizeof(PBRMaterialData));
+        Shared<UniformBuffer> buffer = UniformBuffer::Create(sizeof(PBRMaterialData));
+
         buffer->Write(&data, sizeof(PBRMaterialData));
-        manager.SetUniformBuffer(material, 1, 0, buffer);
+
+        MaterialManager::SetUniformBuffer(material, 1, 0, buffer);
 
         return material;
     }

@@ -4,11 +4,11 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
     class VkImage : public Image
     {
     public:
-        VkImage(VkRenderer* renderer, U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data);
+        VkImage(U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data);
         ~VkImage() override;
 
         VkImage(const VkImage&) = delete;
@@ -39,8 +39,6 @@ namespace Mango::Driver::Vulkan {
         bool IsFormatSupported() const;
 
     private:
-        VkRenderer* m_Renderer = nullptr;
-
         vk::Image m_Image{};
         vk::DeviceMemory m_Memory{};
         vk::ImageView m_View{};

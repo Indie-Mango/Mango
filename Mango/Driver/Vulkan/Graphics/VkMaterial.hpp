@@ -1,7 +1,6 @@
 ﻿#pragma once
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Mango/Graphics/Material.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
 
 #include <vulkan/vulkan.hpp>
 
@@ -9,7 +8,7 @@ namespace Mango::Driver::Vulkan {
     class VkMaterial : public Material
     {
     public:
-        VkMaterial(VkRenderer* renderer, PipelineHandle pipeline);
+        VkMaterial(PipelineHandle pipeline);
         ~VkMaterial() override = default;
 
         VkMaterial(const VkMaterial& other) = delete;
@@ -22,7 +21,6 @@ namespace Mango::Driver::Vulkan {
         void Bind() override;
 
     private:
-        VkRenderer* m_Renderer = nullptr;
         PipelineHandle m_Pipeline = 0;
 
         std::vector<vk::DescriptorSet> m_Sets;

@@ -1,6 +1,6 @@
 ﻿#include "VkImage.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Driver/Vulkan/VkUtils.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Debug/Profile.hpp"
@@ -40,9 +40,8 @@ namespace Mango::Driver::Vulkan {
         } // namespace Utils
     } // namespace
 
-    VkImage::VkImage(VkRenderer* renderer, U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage,
-                     const void* data) :
-        Image(width, height, format), m_Renderer(renderer), m_Usage(usage), m_VkUsage(Utils::MangoImageUsageToVulkanImageUsage(usage)),
+    VkImage::VkImage(U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data) :
+        Image(width, height, format), m_Usage(usage), m_VkUsage(Utils::MangoImageUsageToVulkanImageUsage(usage)),
         m_VkFormat(VkUtils::ImageFormatToVk(format)), m_Aspect(Utils::MangoImageTypeToVulkanImageAspect(type))
     {
         MANGO_PROFILE_SCOPE()
@@ -61,7 +60,7 @@ namespace Mango::Driver::Vulkan {
         MANGO_PROFILE_SCOPE()
 
         Free();
-        m_Renderer->GetDevice().destroySampler(m_Sampler);
+        VkRendererAPI::GetDevice().destroySampler(m_Sampler);
     }
 
     void VkImage::Resize(U32 width, U32 height)
@@ -94,8 +93,8 @@ namespace Mango::Driver::Vulkan {
 
         ASSERT(m_VkUsage & vk::ImageUsageFlagBits::eTransferDst, "Image was not created with an usage that allows uploading data");
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         const USize size = GetDataSize();
 
@@ -128,7 +127,7 @@ namespace Mango::Driver::Vulkan {
         memcpy(mapRes.value, data, size);
         d.unmapMemory(stagingMemory);
 
-        vk::CommandBuffer transferCommandBuffer = m_Renderer->GetTransferCommandBufferRaw();
+        vk::CommandBuffer transferCommandBuffer = VkRendererAPI::GetTransferCommandBufferRaw();
 
         vk::CommandBufferBeginInfo beginInfo;
         beginInfo.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
@@ -154,8 +153,8 @@ namespace Mango::Driver::Vulkan {
         vk::Result endRes = transferCommandBuffer.end();
         ASSERT(endRes == vk::Result::eSuccess, "Failed to end transfer command buffer recording");
 
-        m_Renderer->SubmitTransfer();
-        m_Renderer->WaitForTransfer();
+        VkRendererAPI::SubmitTransfer();
+        VkRendererAPI::WaitForTransfer();
 
         d.destroyBuffer(stagingBuffer);
         d.free(stagingMemory);
@@ -165,8 +164,8 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::PhysicalDevice pd = m_Renderer->GetPhysicalDevice();
-        vk::Device d = m_Renderer->GetDevice();
+        vk::PhysicalDevice pd = VkRendererAPI::GetPhysicalDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::ImageCreateInfo imageInfo;
         imageInfo.imageType = vk::ImageType::e2D;
@@ -179,7 +178,7 @@ namespace Mango::Driver::Vulkan {
         imageInfo.usage = m_VkUsage;
         imageInfo.initialLayout = vk::ImageLayout::eUndefined;
 
-        std::array queueFamilies = {m_Renderer->GetGraphicsQueueFamilyIdx(), m_Renderer->GetTransferQueueFamilyIdx()};
+        std::array queueFamilies = {VkRendererAPI::GetGraphicsQueueFamilyIdx(), VkRendererAPI::GetTransferQueueFamilyIdx()};
         if (m_Usage == ImageUsage::Texture && queueFamilies[0] != queueFamilies[1])
         {
             imageInfo.sharingMode = vk::SharingMode::eConcurrent;
@@ -223,7 +222,7 @@ namespace Mango::Driver::Vulkan {
 
     void VkImage::Free()
     {
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         d.destroyImageView(m_View);
         d.destroyImage(m_Image);
@@ -251,7 +250,7 @@ namespace Mango::Driver::Vulkan {
         samplerInfo.anisotropyEnable = vk::False;
         samplerInfo.maxAnisotropy = 1.0f;
 
-        vk::ResultValue<vk::Sampler> sampler = m_Renderer->GetDevice().createSampler(samplerInfo);
+        vk::ResultValue<vk::Sampler> sampler = VkRendererAPI::GetDevice().createSampler(samplerInfo);
         ASSERT(sampler.result == vk::Result::eSuccess, "Failed to create sampler");
         m_Sampler = sampler.value;
     }
@@ -260,7 +259,7 @@ namespace Mango::Driver::Vulkan {
 
     bool VkImage::IsFormatSupported() const
     {
-        vk::FormatProperties properties = m_Renderer->GetPhysicalDevice().getFormatProperties(m_VkFormat);
+        vk::FormatProperties properties = VkRendererAPI::GetPhysicalDevice().getFormatProperties(m_VkFormat);
         vk::FormatFeatureFlags features = properties.optimalTilingFeatures;
 
         if (m_VkUsage & vk::ImageUsageFlagBits::eSampled && !(features & vk::FormatFeatureFlagBits::eSampledImage))

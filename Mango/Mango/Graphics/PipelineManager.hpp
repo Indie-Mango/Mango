@@ -2,47 +2,55 @@
 #include "Mango/Common/CommonTypes.hpp"
 #include "Mango/Graphics/Pipeline.hpp"
 
+#include <map>
+
 namespace Mango {
     class PipelineManager
     {
     public:
-        PipelineManager() = default;
-        ~PipelineManager() = default;
-
         PipelineManager(const PipelineManager& other) = delete;
         PipelineManager& operator=(const PipelineManager& other) = delete;
 
         PipelineManager(PipelineManager&& other) = delete;
         PipelineManager& operator=(PipelineManager&& other) = delete;
 
+        static void Init() { s_Instance = new PipelineManager; }
+        static void Shutdown() { delete s_Instance; }
+
         template<typename... Args>
-        PipelineHandle CreatePipeline(Args&&... args)
+        static PipelineHandle CreatePipeline(Args&&... args)
         {
-            ASSERT(m_CurrentHandle < UINT64_MAX, "Cannot have 2^64 pipelines");
+            ASSERT(s_Instance->m_CurrentHandle < UINT64_MAX, "Cannot have 2^64 pipelines");
 
-            m_Pipelines.emplace(m_CurrentHandle, Pipeline::Create(std::forward<Args>(args)...));
+            s_Instance->m_Pipelines.emplace(s_Instance->m_CurrentHandle, Pipeline::Create(std::forward<Args>(args)...));
 
-            return m_CurrentHandle++;
+            return s_Instance->m_CurrentHandle++;
         }
 
-        void Release(PipelineHandle handle)
+        static void Release(PipelineHandle handle)
         {
-            if (auto it = m_Pipelines.find(handle); it != m_Pipelines.end())
+            if (auto it = s_Instance->m_Pipelines.find(handle); it != s_Instance->m_Pipelines.end())
             {
-                m_Pipelines.erase(it);
+                s_Instance->m_Pipelines.erase(it);
             }
         }
 
-        bool IsValid(PipelineHandle handle) const { return m_Pipelines.contains(handle); }
+        static bool IsValid(PipelineHandle handle) { return s_Instance->m_Pipelines.contains(handle); }
 
-        Pipeline* ToRaw(PipelineHandle handle) const
+        static Pipeline* ToRaw(PipelineHandle handle)
         {
             ASSERT(IsValid(handle), "Handle must be valid");
 
-            return m_Pipelines.at(handle).Raw();
+            return s_Instance->m_Pipelines.at(handle).Raw();
         }
 
     private:
+        PipelineManager() = default;
+        ~PipelineManager() = default;
+
+    private:
+        inline static PipelineManager* s_Instance = nullptr;
+
         std::map<PipelineHandle, Shared<Pipeline>> m_Pipelines;
         PipelineHandle m_CurrentHandle = 1;
     };

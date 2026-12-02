@@ -5,7 +5,7 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
 
     class VkSwapchain
     {

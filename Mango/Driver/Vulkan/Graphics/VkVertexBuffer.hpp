@@ -4,12 +4,12 @@
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
-    class VkRenderer;
+    class VkRendererAPI;
 
     class VkVertexBuffer : public VertexBuffer
     {
     public:
-        VkVertexBuffer(VkRenderer* renderer, const VertexBufferLayout& layout, U32 vertexCount, const void* data);
+        VkVertexBuffer(const VertexBufferLayout& layout, U32 vertexCount, const void* data);
         ~VkVertexBuffer() override;
 
         VkVertexBuffer(const VkVertexBuffer&) = delete;
@@ -26,8 +26,6 @@ namespace Mango::Driver::Vulkan {
         void Allocate();
 
     private:
-        VkRenderer* m_Renderer = nullptr;
-
         vk::Buffer m_Buffer{};
         vk::DeviceMemory m_Memory{};
 

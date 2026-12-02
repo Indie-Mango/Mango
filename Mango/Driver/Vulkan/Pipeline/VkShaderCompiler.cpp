@@ -1,27 +1,30 @@
 ﻿#include "VkShaderCompiler.hpp"
 
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Core/Filesystem.hpp"
 #include "Mango/Core/Logger.hpp"
 #include "Mango/Debug/Profile.hpp"
+#include "Mango/Renderer/Light.hpp"
 
 #include <filesystem>
 #include <fstream>
 #include <shaderc/shaderc.hpp>
 
 namespace Mango::Driver::Vulkan {
-    VkShaderCompiler::VkShaderCompiler(VkRenderer* renderer, Path pipelineCache, Path outputDir) :
-        m_Renderer(renderer), m_PipelineCachePath(std::move(pipelineCache)), m_OutputDir(std::move(outputDir))
+    void VkShaderCompiler::Init(Path pipelineCachePath, Path outputDir)
     {
         MANGO_PROFILE_SCOPE()
 
-        if (!FileSystem::Exists(m_PipelineCachePath))
+        s_PipelineCachePath = std::move(pipelineCachePath);
+        s_OutputDir = std::move(outputDir);
+
+        if (!FileSystem::Exists(s_PipelineCachePath))
         {
-            FileSystem::CreateFile(m_PipelineCachePath);
+            FileSystem::CreateFile(s_PipelineCachePath);
         }
 
-        File file{m_PipelineCachePath, FileMode::Read};
+        File file{s_PipelineCachePath, FileMode::Read};
         USize fileSize = file.GetSize();
 
         std::vector<char> data(fileSize);
@@ -31,26 +34,26 @@ namespace Mango::Driver::Vulkan {
         cacheInfo.initialDataSize = data.size();
         cacheInfo.pInitialData = data.data();
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
         vk::ResultValue<vk::PipelineCache> cacheRes = d.createPipelineCache(cacheInfo);
         ASSERT(cacheRes.result == vk::Result::eSuccess, "Failed to create pipeline cache");
         m_PipelineCache = cacheRes.value;
     }
 
-    VkShaderCompiler::~VkShaderCompiler()
+    void VkShaderCompiler::Shutdown()
     {
         MANGO_PROFILE_SCOPE()
 
         if (!m_PipelineCache)
             return;
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
         vk::ResultValue<std::vector<U8>> dataRes = d.getPipelineCacheData(m_PipelineCache);
         ASSERT(dataRes.result == vk::Result::eSuccess, "Failed to get pipeline cache data");
         auto* data = reinterpret_cast<char*>(dataRes.value.data());
         std::streamsize dataSize = static_cast<std::streamsize>(dataRes.value.size());
 
-        std::ofstream file(m_PipelineCachePath, std::ios::trunc | std::ios::binary);
+        std::ofstream file(s_PipelineCachePath, std::ios::trunc | std::ios::binary);
         ASSERT(file.is_open(), "Failed to open file");
 
         file.write(data, dataSize);
@@ -58,7 +61,7 @@ namespace Mango::Driver::Vulkan {
         d.destroyPipelineCache(m_PipelineCache);
     }
 
-    VkShaderModulePair VkShaderCompiler::CreateShaderModules(const File& vertShader, const File& fragShader) const
+    VkShaderModulePair VkShaderCompiler::CreateShaderModules(const File& vertShader, const File& fragShader)
     {
         MANGO_PROFILE_SCOPE()
 
@@ -110,8 +113,10 @@ namespace Mango::Driver::Vulkan {
             cacheData.erase(0, 3);
         }
 
-        Path compiledShaderPath =
-                (FileSystem::GetCacheDirectory() / "Shaders" / FileSystem::GetFileName(shader.GetPath())).string() + ".spv";
+        Path compiledShaderPath = (FileSystem::GetCacheDirectory() / "Shaders" / shader.GetPath().parent_path() /
+                                   FileSystem::GetFileName(shader.GetPath()))
+                                          .string() +
+                                  ".spv";
 
         if (source == cacheData && FileSystem::Exists(compiledShaderPath))
         {
@@ -128,6 +133,11 @@ namespace Mango::Driver::Vulkan {
 
         options.SetTargetEnvironment(shaderc_target_env_vulkan, shaderc_env_version_vulkan_1_3);
         options.SetOptimizationLevel(shaderc_optimization_level_performance);
+
+        options.AddMacroDefinition("MAX_LIGHTS", std::to_string(LightData::MaxLights));
+        options.AddMacroDefinition("LIGHT_DIRECTIONAL", std::to_string(Light::Directional));
+        options.AddMacroDefinition("LIGHT_POINT", std::to_string(Light::Point));
+        options.AddMacroDefinition("LIGHT_SPOT", std::to_string(Light::Spot));
 
         shaderc::SpvCompilationResult result =
                 compiler.CompileGlslToSpv(source, kind, shader.GetPath().filename().string().c_str(), "main", options);
@@ -147,16 +157,18 @@ namespace Mango::Driver::Vulkan {
         File compiledShaderFile{compiledShaderPath, FileMode::Write};
         compiledShaderFile.Write(buffer.data(), buffer.size() * sizeof(U32));
 
+        cacheFile.Write(source.data(), source.size());
+
         return buffer;
     }
 
-    vk::ShaderModule VkShaderCompiler::CreateModule(const std::vector<U32>& spv) const
+    vk::ShaderModule VkShaderCompiler::CreateModule(const std::vector<U32>& spv)
     {
         vk::ShaderModuleCreateInfo moduleInfo;
         moduleInfo.codeSize = spv.size() * sizeof(U32);
         moduleInfo.pCode = spv.data();
 
-        vk::ResultValue<vk::ShaderModule> module = m_Renderer->GetDevice().createShaderModule(moduleInfo);
+        vk::ResultValue<vk::ShaderModule> module = VkRendererAPI::GetDevice().createShaderModule(moduleInfo);
         ASSERT(module.result == vk::Result::eSuccess, "Failed to create shader module");
         return module.value;
     }

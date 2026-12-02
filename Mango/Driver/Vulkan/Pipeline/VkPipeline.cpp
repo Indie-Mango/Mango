@@ -1,7 +1,7 @@
 ﻿#include "VkPipeline.hpp"
 
 #include "Driver/Vulkan/Pipeline/VkShaderCompiler.hpp"
-#include "Driver/Vulkan/Renderer/VkRenderer.hpp"
+#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
 #include "Mango/Core/Core.hpp"
 #include "Mango/Core/Filesystem.hpp"
 #include "Mango/Debug/Profile.hpp"
@@ -155,8 +155,7 @@ namespace Mango::Driver::Vulkan {
         } // namespace Utils
     } // namespace
 
-    VkPipeline::VkPipeline(VkRenderer* renderer, const PipelineInfo& info, const File& vertShader, const File& fragShader) :
-        m_Renderer(renderer)
+    VkPipeline::VkPipeline(const PipelineInfo& info, const File& vertShader, const File& fragShader)
     {
         MANGO_PROFILE_SCOPE()
 
@@ -164,12 +163,12 @@ namespace Mango::Driver::Vulkan {
         CreatePipelineLayout();
         CreatePipeline(info, vertShader, fragShader);
     }
-
+    
     VkPipeline::~VkPipeline()
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         d.destroyPipeline(m_Pipeline);
         d.destroyPipelineLayout(m_Layout);
@@ -182,7 +181,7 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         U32 maxSet = 0;
 
@@ -223,7 +222,7 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
         vk::PipelineLayoutCreateInfo pipelineLayoutInfo;
         pipelineLayoutInfo.setLayoutCount = static_cast<U32>(m_DescriptorSetLayouts.size());
@@ -239,8 +238,8 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::SurfaceFormatKHR surfaceFormat = m_Renderer->GetSurfaceFormat();
-        vk::Format depthFormat = m_Renderer->GetDepthFormat();
+        vk::SurfaceFormatKHR surfaceFormat = VkRendererAPI::GetSurfaceFormat();
+        vk::Format depthFormat = VkRendererAPI::GetDepthFormat();
 
         vk::PipelineRenderingCreateInfo renderingInfo;
         renderingInfo.colorAttachmentCount = 1;
@@ -250,8 +249,7 @@ namespace Mango::Driver::Vulkan {
         vk::GraphicsPipelineCreateInfo pipelineInfo;
         pipelineInfo.pNext = &renderingInfo;
 
-        VkShaderCompiler* shaderCompiler = m_Renderer->GetShaderCompiler();
-        auto [vertShaderModule, fragShaderModule] = shaderCompiler->CreateShaderModules(vertShader, fragShader);
+        auto [vertShaderModule, fragShaderModule] = VkShaderCompiler::CreateShaderModules(vertShader, fragShader);
 
         vk::PipelineShaderStageCreateInfo vertShaderStageInfo;
         vertShaderStageInfo.stage = vk::ShaderStageFlagBits::eVertex;
@@ -332,9 +330,9 @@ namespace Mango::Driver::Vulkan {
 
         pipelineInfo.layout = m_Layout;
 
-        vk::Device d = m_Renderer->GetDevice();
+        vk::Device d = VkRendererAPI::GetDevice();
 
-        vk::ResultValue<vk::Pipeline> pipelineRes = d.createGraphicsPipeline(shaderCompiler->GetPipelineCache(), pipelineInfo);
+        vk::ResultValue<vk::Pipeline> pipelineRes = d.createGraphicsPipeline(VkShaderCompiler::GetPipelineCache(), pipelineInfo);
         ASSERT(pipelineRes.result == vk::Result::eSuccess, "Failed to create graphics pipeline");
         m_Pipeline = pipelineRes.value;
 

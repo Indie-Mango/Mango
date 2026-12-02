@@ -36,21 +36,17 @@ target("Mango-Driver")
     add_packages("imgui", {public = true})
 
     if is_mode("debug") then
-        add_defines("MANGO_DEBUG")
+        add_defines("MANGO_DEBUG", {public = true})
     end
 
-    add_defines("MANGO_TRACY_ENABLED=1")
+    add_defines("MANGO_USE_VULKAN=1", {public = true})
+
+    add_defines("MANGO_TRACY_ENABLED=1", {public = true})
 
 target("Mango-Engine")
     set_kind("static")
     add_files("Mango/**.cpp")
     add_headerfiles("Mango/**.hpp", {install = false})
     add_includedirs(".", {public = true})
-
-    if is_mode("debug") then
-        add_defines("MANGO_DEBUG")
-    end
-
-    add_defines("MANGO_TRACY_ENABLED=1")
 
     add_deps("Mango-Driver")

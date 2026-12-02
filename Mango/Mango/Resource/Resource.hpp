@@ -1,9 +1,10 @@
 ﻿#pragma once
 #include "Mango/Core/Filesystem.hpp"
+#include "Mango/Graphics/Image.hpp"
+#include "Mango/Math/Math.hpp"
 #include "Mango/Memory/Smart.hpp"
 
 #include <fastgltf/types.hpp>
-#include <glm/glm.hpp>
 
 namespace Mango {
     class Engine;
@@ -35,7 +36,11 @@ namespace Mango {
     struct Picture : Resource
     {
         Picture() = default;
-        Picture(const Path& path) : Resource(path) {}
+        Picture(const Path& path, ImageFormat format) : Resource(path), Format(format) {}
+        Picture(U32 width, U32 height, U32 channels, std::byte* data, ImageFormat format) :
+            Width(width), Height(height), Channels(channels), Data(data), Format(format)
+        {
+        }
         ~Picture() override = default;
 
         Picture(const Picture& other) = delete;
@@ -48,7 +53,8 @@ namespace Mango {
         void Unload() override;
 
         U32 Width = 0, Height = 0, Channels = 0;
-        U8* Data = nullptr;
+        std::byte* Data = nullptr;
+        ImageFormat Format = ImageFormat::RGBA8Srgb;
     };
 
     struct MeshVertex
@@ -83,7 +89,7 @@ namespace Mango {
     struct Mesh : Resource
     {
         Mesh() = default;
-        Mesh(const Path& path, Engine* engine, Renderer* renderer) : Resource(path), Renderer(renderer), Engine(engine) {}
+        Mesh(const Path& path) : Resource(path) {}
         ~Mesh() override = default;
 
         Mesh(const Mesh& other) = delete;
@@ -97,8 +103,6 @@ namespace Mango {
 
         std::vector<SubMesh> SubMeshes;
         std::vector<MaterialHandle> Materials;
-        Engine* Engine = nullptr;
-        Renderer* Renderer = nullptr;
 
     private:
         MaterialHandle ImportMaterial(const fastgltf::Material& src, const fastgltf::Asset& asset) const;

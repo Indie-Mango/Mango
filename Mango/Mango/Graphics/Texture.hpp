@@ -4,13 +4,12 @@
 #include "Mango/Resource/ResourceManager.hpp"
 
 namespace Mango {
-    class Engine;
-
     class Texture
     {
     public:
         Texture() = default;
-        Texture(Engine* engine, ResourceHandle picture);
+        Texture(ResourceHandle picture);
+        Texture(const Picture* picture);
         ~Texture() = default;
 
         Texture(const Texture& other) = default;
@@ -24,6 +23,9 @@ namespace Mango {
 
         U32 GetWidth() const { return m_Image->GetWidth(); }
         U32 GetHeight() const { return m_Image->GetHeight(); }
+
+    private:
+        void FromPicture(const Picture* picture);
 
     private:
         Shared<Image> m_Image;

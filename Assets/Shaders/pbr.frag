@@ -1,19 +1,13 @@
 ﻿#version 450
 
-#define MAX_LIGHTS 64
+layout (location = 0) in vec3 v_WorldPosition;
+layout (location = 1) in vec3 v_Normal;
+layout (location = 2) in vec2 v_TexCoord;
 
-#define LIGHT_DIRECTIONAL 0
-#define LIGHT_POINT       1
-#define LIGHT_SPOT        2
-
-layout(location = 0) in vec3 v_WorldPosition;
-layout(location = 1) in vec3 v_Normal;
-layout(location = 2) in vec2 v_TexCoord;
-
-layout(location = 0) out vec4 o_Color;
+layout (location = 0) out vec4 o_Color;
 
 // Camera
-layout(set = 0, binding = 0) uniform CameraData
+layout (set = 0, binding = 0) uniform CameraData
 {
     mat4 View;
     mat4 Projection;
@@ -30,14 +24,14 @@ struct Light
     ivec4 Type;
 };
 
-layout(set = 0, binding = 2, std140) uniform LightData
+layout (set = 0, binding = 2, std140) uniform LightData
 {
     Light Lights[MAX_LIGHTS];
     ivec4 LightCount;
 } u_Lights;
 
 // Material
-layout(set = 1, binding = 0, std140) uniform MaterialData
+layout (set = 1, binding = 0, std140) uniform MaterialData
 {
     vec4 BaseColorFactor;
     vec4 EmissiveFactor;
@@ -48,15 +42,18 @@ layout(set = 1, binding = 0, std140) uniform MaterialData
     uint Flags;
 } u_Material;
 
-layout(set = 1, binding = 1) uniform sampler2D
-u_BaseColorTexture;
-
-layout(set = 1, binding = 2) uniform sampler2D
-u_MetallicRoughnessTexture;
+layout (set = 1, binding = 1) uniform sampler2D u_BaseColorTexture;
+layout (set = 1, binding = 2) uniform sampler2D u_MetallicRoughnessTexture;
+layout (set = 1, binding = 3) uniform sampler2D u_NormalTexture;
+layout (set = 1, binding = 4) uniform sampler2D u_OcclusionTexture;
+layout (set = 1, binding = 5) uniform sampler2D u_EmissiveTexture;
 
 const uint HAS_BASE_COLOR_TEXTURE = 1u << 0;
 const uint HAS_METALLIC_ROUGHNESS_TEXTURE = 1u << 1;
 const uint ALPHA_MASK = 1u << 2;
+const uint HAS_NORMAL_TEXTURE = 1u << 3;
+const uint HAS_OCCLUSION_TEXTURE = 1u << 4;
+const uint HAS_EMISSIVE_TEXTURE = 1u << 5;
 
 const float PI = 3.14159265359;
 
@@ -236,6 +233,51 @@ vec3 EvaluateLight(
     ) * radiance * NdotL;
 }
 
+vec3 GetNormal()
+{
+    vec3 N = normalize(v_Normal);
+
+    if ((u_Material.Flags & HAS_NORMAL_TEXTURE) == 0u)
+    return N;
+
+    vec3 dpdx = dFdx(v_WorldPosition);
+    vec3 dpdy = dFdy(v_WorldPosition);
+
+    vec2 duvdx = dFdx(v_TexCoord);
+    vec2 duvdy = dFdy(v_TexCoord);
+
+    float det =
+    duvdx.x * duvdy.y -
+    duvdx.y * duvdy.x;
+
+    if (abs(det) < 1e-10)
+    return N;
+
+    vec3 T = (dpdx * duvdy.y -
+    dpdy * duvdx.y) / det;
+
+    vec3 B = (dpdy * duvdx.x -
+    dpdx * duvdy.x) / det;
+
+    T = T - N * dot(N, T);
+
+    if (dot(T, T) < 1e-12)
+    return N;
+
+    T = normalize(T);
+
+    float handedness =
+    dot(cross(N, T), B) < 0.0 ? -1.0 : 1.0;
+
+    B = normalize(cross(N, T)) * handedness;
+
+    vec3 normalTS =
+    texture(u_NormalTexture, v_TexCoord).xyz
+    * 2.0 - 1.0;
+
+    return normalize(mat3(T, B, N) * normalTS);
+}
+
 void main()
 {
     vec4 baseColor = u_Material.BaseColorFactor;
@@ -272,7 +314,7 @@ void main()
     metallic = clamp(metallic, 0.0, 1.0);
     roughness = clamp(roughness, 0.045, 1.0);
 
-    vec3 N = normalize(v_Normal);
+    vec3 N = GetNormal();
 
     vec3 V = normalize(
         u_Camera.CameraPosition.xyz -
@@ -298,14 +340,27 @@ void main()
         );
     }
 
-    // Simple placeholder ambient
-    vec3 ambient = baseColor.rgb * 0.03;
+    float ao = 1.0;
+
+    if ((u_Material.Flags & HAS_OCCLUSION_TEXTURE) != 0u)
+    {
+        ao = texture(u_OcclusionTexture, v_TexCoord).r;
+    }
+
+    vec3 ambient = baseColor.rgb * 0.03 * ao;
 
     color += ambient;
 
-    // Emissive factor (texture can be added later)
-    color += u_Material.EmissiveFactor.rgb;
+    vec3 emissive = u_Material.EmissiveFactor.rgb;
 
-    // Linear HDR output
+    if ((u_Material.Flags & HAS_EMISSIVE_TEXTURE) != 0u)
+    {
+        emissive *= texture(
+            u_EmissiveTexture, v_TexCoord
+        ).rgb;
+    }
+
+    color += emissive;
+
     o_Color = vec4(color, baseColor.a);
 }

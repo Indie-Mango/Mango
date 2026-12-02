@@ -39,7 +39,12 @@ namespace Mango::Driver::Vulkan {
 
     void VkCommandBuffer::Begin() const
     {
-        vk::CommandBufferBeginInfo beginInfo;
+        vk::Result resetRes = m_Buffer.reset({});
+        ASSERT(resetRes == vk::Result::eSuccess, "Failed to reset command buffer");
+
+        vk::CommandBufferBeginInfo beginInfo{};
+        beginInfo.flags = vk::CommandBufferUsageFlagBits::eOneTimeSubmit;
+
         vk::Result beginRes = m_Buffer.begin(beginInfo);
         ASSERT(beginRes == vk::Result::eSuccess, "Failed to begin recording command buffer");
     }

@@ -4,10 +4,6 @@
 #include "Mango/Memory/Arena.hpp"
 
 namespace Mango {
-    namespace {
-        inline Engine* s_Engine = nullptr;
-    }
-
     int Main::Run(int argc, char** argv, Engine::AppCreateFunc appCreateFn)
     {
         std::vector<std::string> args(argc);
@@ -18,20 +14,11 @@ namespace Mango {
 
         Arena arena(1'000'000);
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Initialization")
-            s_Engine = arena.Create<Engine>(std::move(args), arena, appCreateFn);
-        }
+        Engine::Init(std::move(args), arena, appCreateFn);
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Runtime")
-            s_Engine->Run();
-        }
+        Engine::Run();
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Shutdown")
-            arena.Destroy(s_Engine);
-        }
+        Engine::Shutdown(arena);
 
         return EXIT_SUCCESS;
     }

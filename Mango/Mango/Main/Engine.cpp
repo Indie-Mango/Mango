@@ -9,53 +9,60 @@
 #include <filesystem>
 
 namespace Mango {
-    Engine::Engine(std::vector<std::string>&& args, Arena& arena, AppCreateFunc appCreateFn) : m_Args(std::move(args)), m_Arena(arena)
-    {
-        FileSystem::CreateCacheDirectories("Mango-Cache");
-
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Window context and window creation")
-            WindowContext::Create();
-            m_Window = m_Arena.Create<Window>(this, WindowInfo{});
-        }
-
-        m_Renderer = Renderer::Create(m_Window, m_EventBus);
-
-        m_ImGuiContext = ImGuiContext::Create(m_Window, m_Renderer);
-
-        {
-            MANGO_PROFILE_SCOPE_NAMED("App creation")
-            m_App = appCreateFn(this, m_Args);
-        }
+    namespace {
+        Engine* s_Engine = nullptr;
     }
+
+    Engine::Engine(std::vector<std::string>&& args, Arena& arena) : m_Args(std::move(args)), m_Arena(arena) {}
 
     Engine::~Engine()
     {
-        m_Renderer->WaitIdle();
+        Renderer::WaitIdle();
 
         {
             MANGO_PROFILE_SCOPE_NAMED("App destruction")
             delete m_App;
         }
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("ImGui context destruction")
-            delete m_ImGuiContext;
-        }
+        ResourceManager::Shutdown();
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Renderer destruction")
-            delete m_Renderer;
-        }
+        delete m_ImGuiContext;
 
-        {
-            MANGO_PROFILE_SCOPE_NAMED("Window context and window destruction")
-            m_Arena.Destroy(m_Window);
-            WindowContext::Destroy();
-        }
+        Renderer::Shutdown();
+
+        m_Arena.Destroy(m_Window);
+        WindowContext::Destroy();
     }
 
+    void Engine::Init(std::vector<std::string>&& args, Arena& arena, AppCreateFunc appCreateFn)
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        s_Engine = arena.Create<Engine>(std::move(args), arena);
+        s_Engine->CreateState(appCreateFn);
+    }
+
+    void Engine::Shutdown(Arena& arena)
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        arena.Destroy<Engine>(s_Engine);
+    }
+
+    Arena& Engine::GetArena() { return s_Engine->m_Arena; }
+
+    EventBus& Engine::GetEventBus() { return s_Engine->m_EventBus; }
+
+    Window* Engine::GetWindow() { return s_Engine->m_Window; }
+
     void Engine::Run()
+    {
+        MANGO_PROFILE_SCOPE()
+        
+        s_Engine->RunImpl();
+    }
+
+    void Engine::RunImpl()
     {
         TimeStep ts;
 
@@ -73,15 +80,15 @@ namespace Mango {
             {
                 MANGO_PROFILE_SCOPE_NAMED("Rendering")
 
-                if (m_Window->CanRender() && m_Renderer->BeginFrame())
+                if (m_Window->CanRender() && Renderer::BeginFrame())
                 {
-                    m_App->Render(ts.Time, m_Renderer);
+                    m_App->Render(ts.Time);
 
                     m_ImGuiContext->BeginFrame();
                     m_App->ImGuiRender(ts.Time);
                     m_ImGuiContext->EndFrame();
 
-                    m_Renderer->EndFrame();
+                    Renderer::EndFrame();
                 }
             }
 
@@ -90,6 +97,25 @@ namespace Mango {
                 WindowContext::PollEvents();
                 m_EventBus.Update();
             }
+        }
+    }
+
+    void Engine::CreateState(AppCreateFunc appCreateFn)
+    {
+        FileSystem::CreateCacheDirectories("Mango-Cache");
+
+        WindowContext::Create();
+        m_Window = m_Arena.Create<Window>(WindowInfo{});
+
+        Renderer::Init(m_Window);
+
+        m_ImGuiContext = ImGuiContext::Create(m_Window);
+
+        ResourceManager::Init();
+
+        {
+            MANGO_PROFILE_SCOPE_NAMED("App creation")
+            m_App = appCreateFn(m_Args);
         }
     }
 } // namespace Mango

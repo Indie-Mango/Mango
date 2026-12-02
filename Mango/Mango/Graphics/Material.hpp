@@ -9,7 +9,7 @@ namespace Mango {
     class Material
     {
     public:
-        static Shared<Material> Create(Renderer* renderer, PipelineHandle pipeline);
+        static Shared<Material> Create(PipelineHandle pipeline);
         virtual ~Material() = default;
 
         Material(const Material&) = delete;
@@ -45,5 +45,7 @@ namespace Mango {
 
         std::vector<BufferBinding> m_Buffers;
         std::vector<TextureBinding> m_Textures;
+        
+        bool m_Dirty = false;
     };
 } // namespace Mango
