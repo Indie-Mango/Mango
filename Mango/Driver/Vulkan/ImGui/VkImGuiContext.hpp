@@ -6,7 +6,7 @@ namespace Mango::Driver::Vulkan {
     class VkImGuiContext : public ImGuiContext
     {
     public:
-        VkImGuiContext(Window* window);
+        VkImGuiContext(const Window* window);
         ~VkImGuiContext() override;
 
         VkImGuiContext(const VkImGuiContext&) = delete;

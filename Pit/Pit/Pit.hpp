@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Mango/Mango.hpp"
+#include "Pit/Launcher.hpp"
 #include "Pit/Panel/ViewportPanel.hpp"
 
 namespace Mango::Pit {
@@ -8,8 +9,6 @@ namespace Mango::Pit {
     public:
         PitApp(const std::vector<std::string>& args)
         {
-            m_Panels.push_back(Unique<ViewportPanel>::Create(this));
-
             m_WindowClosedConnection = Engine::GetEventBus().Connect<WindowClosedEvent>([this](const WindowClosedEvent& e) {
                 m_Running = false;
                 return EventState::Continue;
@@ -19,9 +18,11 @@ namespace Mango::Pit {
                 Renderer::ResizeTarget(e.Window->GetWidth(), e.Window->GetHeight());
                 return EventState::Continue;
             });
+
+            m_Launcher = new Launcher;
         }
 
-        ~PitApp() override = default;
+        ~PitApp() override { delete m_Launcher; }
 
         void Update(F32 ts) override
         {
@@ -39,9 +40,26 @@ namespace Mango::Pit {
         {
             for (auto& p : m_Panels)
                 p->ImGuiRender();
+
+            if (m_Launcher)
+            {
+                m_Launcher->ImGuiRender();
+
+                if (m_Launcher->IsProjectOpen())
+                {
+                    delete m_Launcher;
+                    m_Launcher = nullptr;
+
+                    OpenPanels();
+                }
+            }
         }
 
     private:
+        void OpenPanels() { m_Panels.push_back(Unique<ViewportPanel>::Create(this)); }
+
+    private:
+        Launcher* m_Launcher;
         std::vector<Unique<Panel>> m_Panels;
 
         EventConnection<WindowClosedEvent> m_WindowClosedConnection;

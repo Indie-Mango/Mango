@@ -11,20 +11,9 @@
 #include <imgui.h>
 
 namespace Mango::Driver::Vulkan {
-    VkImGuiContext::VkImGuiContext(Window* window)
+    VkImGuiContext::VkImGuiContext(const Window* window)
     {
         MANGO_PROFILE_SCOPE()
-
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-
-        ImGuiIO& io = ImGui::GetIO();
-        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-
-        ImGui::StyleColorsDark();
-
-        ImGuiStyle& style = ImGui::GetStyle();
-        style.Colors[ImGuiCol_WindowBg] = ImVec4(0.0f, 0.0f, 0.0f, 0.95f);
 
         ImGui_ImplGlfw_InitForVulkan(window->GetNativeWindow(), true);
 
@@ -80,7 +69,6 @@ namespace Mango::Driver::Vulkan {
 
         ImGui_ImplVulkan_Shutdown();
         ImGui_ImplGlfw_Shutdown();
-        ImGui::DestroyContext();
 
         VkRendererAPI::GetDevice().destroyDescriptorPool(m_DescriptorPool);
     }

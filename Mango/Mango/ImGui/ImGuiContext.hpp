@@ -1,12 +1,14 @@
 ﻿#pragma once
 #include "Mango/Renderer/Renderer.hpp"
 
+#include <imgui.h>
+
 namespace Mango {
     class ImGuiContext
     {
     public:
-        static ImGuiContext* Create(Window* window);
-        virtual ~ImGuiContext() = default;
+        static ImGuiContext* Create(const Window* window);
+        virtual ~ImGuiContext();
 
         ImGuiContext(const ImGuiContext&) = delete;
         ImGuiContext& operator=(const ImGuiContext&) = delete;
@@ -17,7 +19,10 @@ namespace Mango {
         virtual void BeginFrame() = 0;
         virtual void EndFrame() = 0;
 
+        static ImFont* DefaultFont();
+        static ImFont* BoldFont();
+
     protected:
-        ImGuiContext() = default;
+        ImGuiContext();
     };
 } // namespace Mango
