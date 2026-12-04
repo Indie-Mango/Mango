@@ -55,7 +55,8 @@ namespace Mango::Driver::Vulkan {
         ASSERT(endRes == vk::Result::eSuccess, "Failed to end command buffer");
     }
 
-    void VkCommandBuffer::BeginRendering(vk::ImageView imageView, vk::ImageView depthImageView, vk::Extent2D extent) const
+    void VkCommandBuffer::BeginRendering(vk::ImageView imageView, vk::ImageView depthImageView, vk::Extent2D extent,
+                                         vk::AttachmentLoadOp loadOp) const
     {
         vk::RenderingAttachmentInfo renderingAttachment;
         renderingAttachment.imageView = imageView;

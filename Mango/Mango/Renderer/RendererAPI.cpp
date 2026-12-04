@@ -5,10 +5,10 @@
 #endif
 
 namespace Mango {
-    void RendererAPI::Init( Window* window)
+    void RendererAPI::Init(Window* window)
     {
 #if MANGO_USE_VULKAN
-        Driver::Vulkan::VkRendererAPI::Init( window);
+        Driver::Vulkan::VkRendererAPI::Init(window);
 #endif
     }
 
@@ -68,10 +68,24 @@ namespace Mango {
 #endif
     }
 
-    void RendererAPI::OnWindowResize(const Window* window)
+    void RendererAPI::ResizeTarget(U32 width, U32 height)
     {
 #if MANGO_USE_VULKAN
-        Driver::Vulkan::VkRendererAPI::OnWindowResize(window);
+        Driver::Vulkan::VkRendererAPI::ResizeTarget(width, height);
+#endif
+    }
+
+    void RendererAPI::SetAutoPresent(bool present)
+    {
+#if MANGO_USE_VULKAN
+        Driver::Vulkan::VkRendererAPI::SetAutoPresent(present);
+#endif
+    }
+
+    Shared<Image>& RendererAPI::GetTargetImage()
+    {
+#if MANGO_USE_VULKAN
+        return Driver::Vulkan::VkRendererAPI::GetTargetImage();
 #endif
     }
 } // namespace Mango

@@ -32,6 +32,9 @@ namespace Mango::Driver::Vulkan {
                         return vk::ImageUsageFlagBits::eDepthStencilAttachment;
                     case ImageUsage::Texture:
                         return vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled;
+                    case ImageUsage::RenderTarget:
+                        return vk::ImageUsageFlagBits::eColorAttachment | vk::ImageUsageFlagBits::eSampled |
+                               vk::ImageUsageFlagBits::eTransferSrc;
                 }
 
                 Logger::Error("Invalid image usage");
@@ -59,6 +62,9 @@ namespace Mango::Driver::Vulkan {
     {
         MANGO_PROFILE_SCOPE()
 
+        if (m_RegisteredToImGui)
+            VkImage::UnRegisterFromImGui();
+
         Free();
         VkRendererAPI::GetDevice().destroySampler(m_Sampler);
     }
@@ -76,8 +82,14 @@ namespace Mango::Driver::Vulkan {
         m_Width = width;
         m_Height = height;
 
+        if (m_RegisteredToImGui)
+            UnRegisterFromImGui();
+
         Free();
         Allocate();
+
+        if (m_RegisteredToImGui)
+            RegisterToImGui();
     }
 
     void VkImage::TransitionLayout(vk::CommandBuffer commandBuffer, vk::ImageLayout from, vk::ImageLayout to,

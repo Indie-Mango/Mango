@@ -7,6 +7,7 @@
 #include <inttypes.h>
 
 namespace Mango {
+    class Image;
     class Window;
 
     class RendererAPI
@@ -34,7 +35,10 @@ namespace Mango {
         static void SetPipeline(U64 pipeline);
 
         static void WaitIdle();
-        
-        static void OnWindowResize(const Window* window);
+
+        static void ResizeTarget(U32 width, U32 height);
+
+        static void SetAutoPresent(bool present);
+        static Shared<Image>& GetTargetImage();
     };
 } // namespace Mango

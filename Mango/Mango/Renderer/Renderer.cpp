@@ -27,7 +27,7 @@ namespace Mango {
         Renderer3D::Init();
 
         s_WindowResizedConnection = Engine::GetEventBus().Connect<WindowResizedEvent>([](const WindowResizedEvent& e) {
-            RendererAPI::OnWindowResize(e.Window);
+            RendererAPI::ResizeTarget(e.Window->GetWidth(), e.Window->GetHeight());
             return EventState::Continue;
         });
     }
@@ -68,5 +68,9 @@ namespace Mango {
 
     void Renderer::WaitIdle() { RendererAPI::WaitIdle(); }
 
-    void Renderer::OnWindowResize(const Window* window) { RendererAPI::OnWindowResize(window); }
+    void Renderer::ResizeTarget(U32 width, U32 height) { RendererAPI::ResizeTarget(width, height); }
+
+    void Renderer::SetAutoPresent(bool present) { RendererAPI::SetAutoPresent(present); }
+
+    Shared<Image>& Renderer::GetTargetImage() { return RendererAPI::GetTargetImage(); }
 } // namespace Mango

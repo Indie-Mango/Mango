@@ -60,6 +60,8 @@ namespace Mango::Driver::Vulkan {
 
             U32 CurrentSwapchainImageIdx = 0;
 
+            bool AutoPresent = true;
+
         public:
             VkRendererState() = default;
             ~VkRendererState();
@@ -75,6 +77,8 @@ namespace Mango::Driver::Vulkan {
             bool BeginFrame();
             void EndFrame() const;
 
+            void BeginImGuiRendering() const;
+
             void DrawIndexed(U32 indexCount) const;
 
             void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) const;
@@ -84,7 +88,12 @@ namespace Mango::Driver::Vulkan {
             void SubmitTransfer() const;
             void WaitForTransfer() const;
 
-            void OnWindowResize(const Window* window) const;
+            void ResizeTarget(U32 width, U32 height) const;
+
+        private:
+            void CopyTargetToSwapchain() const;
+            void PrepareTargetForSampling() const;
+            void PrepareSwapchainForRendering() const;
         };
 
         VkRendererState::~VkRendererState()
@@ -245,7 +254,7 @@ namespace Mango::Driver::Vulkan {
             vk::CommandPoolCreateInfo commandPoolInfo;
             commandPoolInfo.flags = vk::CommandPoolCreateFlagBits::eResetCommandBuffer;
             commandPoolInfo.queueFamilyIndex = GraphicsQueueFamilyIdx;
-            vk::Result cmdPoolRes = Device.createCommandPool(&commandPoolInfo, nullptr, &GraphicsCommandPool);
+            [[maybe_unused]] vk::Result cmdPoolRes = Device.createCommandPool(&commandPoolInfo, nullptr, &GraphicsCommandPool);
             ASSERT(cmdPoolRes == vk::Result::eSuccess, "Failed to create command pool");
 
             GraphicsCommandBuffer = VkCommandBuffer{Device, GraphicsCommandPool};
@@ -291,18 +300,19 @@ namespace Mango::Driver::Vulkan {
             DepthImage = Image::Create(width, height, ImageFormat::Depth32, ImageType::Depth, ImageUsage::DepthAttachment, nullptr);
 
             TargetImage = Image::Create(window->GetWidth(), window->GetHeight(), VkUtils::VkFormatToImageFormat(surfaceFormat.format),
-                                        ImageType::Color, ImageUsage::ColorAttachment, nullptr);
+                                        ImageType::Color, ImageUsage::RenderTarget, nullptr);
         }
 
         bool VkRendererState::BeginFrame()
         {
             MANGO_PROFILE_SCOPE()
 
-            vk::Result fenceRes = Device.waitForFences(RenderFence, vk::True, std::numeric_limits<U64>::max());
+            [[maybe_unused]] vk::Result fenceRes = Device.waitForFences(RenderFence, vk::True, std::numeric_limits<U64>::max());
             ASSERT(fenceRes == vk::Result::eSuccess, "Failed to wait for fence");
 
             bool validSwapchain = false;
             std::tie(validSwapchain, CurrentSwapchainImage, CurrentSwapchainImageIdx) = Swapchain->NextImage();
+
             if (!validSwapchain)
             {
                 return false;
@@ -310,32 +320,41 @@ namespace Mango::Driver::Vulkan {
 
             GraphicsCommandBuffer.Begin();
 
+            vk::CommandBuffer cmd = GraphicsCommandBuffer.Raw();
+
             auto* vkTargetImage = reinterpret_cast<VkImage*>(TargetImage.Raw());
-            vkTargetImage->TransitionLayout(GraphicsCommandBuffer.Raw(), vk::ImageLayout::eUndefined,
-                                            vk::ImageLayout::eColorAttachmentOptimal, vk::PipelineStageFlagBits2::eNone,
-                                            vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::AccessFlagBits2::eNone,
-                                            vk::AccessFlagBits2::eColorAttachmentWrite);
-
             auto* vkDepthImage = reinterpret_cast<VkImage*>(DepthImage.Raw());
-            vkDepthImage->TransitionLayout(
-                    GraphicsCommandBuffer.Raw(), vk::ImageLayout::eUndefined, vk::ImageLayout::eDepthAttachmentOptimal,
-                    vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
-                    vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
-                    vk::AccessFlagBits2::eDepthStencilAttachmentWrite, vk::AccessFlagBits2::eDepthStencilAttachmentRead);
 
-            GraphicsCommandBuffer.BeginRendering(vkTargetImage->GetView(), vkDepthImage->GetView(),
-                                                 {TargetImage->GetWidth(), TargetImage->GetHeight()});
+            vkTargetImage->TransitionLayout(cmd, vk::ImageLayout::eUndefined, vk::ImageLayout::eColorAttachmentOptimal,
+                                            vk::PipelineStageFlagBits2::eNone, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+                                            vk::AccessFlagBits2::eNone,
+                                            vk::AccessFlagBits2::eColorAttachmentRead | vk::AccessFlagBits2::eColorAttachmentWrite);
+
+            vkDepthImage->TransitionLayout(
+                    cmd, vk::ImageLayout::eUndefined, vk::ImageLayout::eDepthAttachmentOptimal, vk::PipelineStageFlagBits2::eNone,
+                    vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests,
+                    vk::AccessFlagBits2::eNone,
+                    vk::AccessFlagBits2::eDepthStencilAttachmentRead | vk::AccessFlagBits2::eDepthStencilAttachmentWrite);
+
+            vk::Extent2D extent{TargetImage->GetWidth(), TargetImage->GetHeight()};
+
+            GraphicsCommandBuffer.BeginRendering(vkTargetImage->GetView(), vkDepthImage->GetView(), extent);
+
             vk::Viewport viewport;
-            viewport.width = static_cast<F32>(TargetImage->GetWidth());
-            viewport.height = static_cast<F32>(TargetImage->GetHeight());
-            viewport.maxDepth = 1.0f;
+            viewport.x = 0.0f;
+            viewport.y = 0.0f;
+            viewport.width = static_cast<F32>(extent.width);
+            viewport.height = static_cast<F32>(extent.height);
             viewport.minDepth = 0.0f;
-            GraphicsCommandBuffer.Raw().setViewport(0, viewport);
+            viewport.maxDepth = 1.0f;
+
+            cmd.setViewport(0, viewport);
 
             vk::Rect2D scissor;
             scissor.offset = vk::Offset2D{0, 0};
-            scissor.extent = vk::Extent2D{TargetImage->GetWidth(), TargetImage->GetHeight()};
-            GraphicsCommandBuffer.Raw().setScissor(0, scissor);
+            scissor.extent = extent;
+
+            cmd.setScissor(0, scissor);
 
             return true;
         }
@@ -346,42 +365,21 @@ namespace Mango::Driver::Vulkan {
 
             GraphicsCommandBuffer.EndRendering();
 
-            auto* vkTargetImage = reinterpret_cast<VkImage*>(TargetImage.Raw());
-            vkTargetImage->TransitionLayout(GraphicsCommandBuffer.Raw(), vk::ImageLayout::eColorAttachmentOptimal,
-                                            vk::ImageLayout::eTransferSrcOptimal, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
-                                            vk::PipelineStageFlagBits2::eTransfer, vk::AccessFlagBits2::eColorAttachmentWrite,
-                                            vk::AccessFlagBits2::eTransferRead);
+            vk::CommandBuffer cmd = GraphicsCommandBuffer.Raw();
 
-            VkUtils::TransitionImageLayout(
-                    GraphicsCommandBuffer.Raw(), vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal,
-                    vk::PipelineStageFlagBits2::eNone, vk::PipelineStageFlagBits2::eTransfer, vk::AccessFlagBits2::eNone,
-                    vk::AccessFlagBits2::eTransferWrite, vk::ImageAspectFlagBits::eColor, CurrentSwapchainImage);
-
-            vk::ImageCopy region;
-            region.srcSubresource.layerCount = 1;
-            region.srcSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
-            region.dstSubresource.layerCount = 1;
-            region.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
-            region.extent = vk::Extent3D{TargetImage->GetWidth(), TargetImage->GetHeight(), 1};
-            GraphicsCommandBuffer.Raw().copyImage(vkTargetImage->GetImage(), vk::ImageLayout::eTransferSrcOptimal,
-                                                  CurrentSwapchainImage, vk::ImageLayout::eTransferDstOptimal, region);
-
-            VkUtils::TransitionImageLayout(GraphicsCommandBuffer.Raw(), vk::ImageLayout::eTransferDstOptimal,
-                                           vk::ImageLayout::ePresentSrcKHR, vk::PipelineStageFlagBits2::eTransfer,
-                                           vk::PipelineStageFlagBits2::eNone, vk::AccessFlagBits2::eTransferWrite,
-                                           vk::AccessFlagBits2::eNone, vk::ImageAspectFlagBits::eColor, CurrentSwapchainImage);
+            VkUtils::TransitionImageLayout(cmd, vk::ImageLayout::eColorAttachmentOptimal, vk::ImageLayout::ePresentSrcKHR,
+                                           vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eNone,
+                                           vk::AccessFlagBits2::eColorAttachmentWrite, vk::AccessFlagBits2::eNone,
+                                           vk::ImageAspectFlagBits::eColor, CurrentSwapchainImage);
 
             GraphicsCommandBuffer.End();
 
-            vk::CommandBuffer cmd = GraphicsCommandBuffer.Raw();
-
             vk::Semaphore imageAvailable = Swapchain->IsImageAvailable();
-
             vk::Semaphore renderFinished = Swapchain->IsRenderFinished(CurrentSwapchainImageIdx);
 
-            vk::PipelineStageFlags waitStage = vk::PipelineStageFlagBits::eTransfer;
+            vk::PipelineStageFlags waitStage = vk::PipelineStageFlagBits::eAllCommands;
 
-            vk::SubmitInfo submission{};
+            vk::SubmitInfo submission;
             submission.waitSemaphoreCount = 1;
             submission.pWaitSemaphores = &imageAvailable;
             submission.pWaitDstStageMask = &waitStage;
@@ -392,25 +390,46 @@ namespace Mango::Driver::Vulkan {
             submission.signalSemaphoreCount = 1;
             submission.pSignalSemaphores = &renderFinished;
 
-            vk::Result fenceRes = Device.resetFences(RenderFence);
+            [[maybe_unused]] vk::Result fenceRes = Device.resetFences(RenderFence);
             ASSERT(fenceRes == vk::Result::eSuccess, "Failed to reset fence");
 
-            vk::Result res = GraphicsQueue.submit(submission, RenderFence);
+            [[maybe_unused]] vk::Result res = GraphicsQueue.submit(submission, RenderFence);
             ASSERT(res == vk::Result::eSuccess, "Failed to submit graphics queue");
 
-            // Present
             vk::SwapchainKHR swapchain = Swapchain->Raw();
 
-            vk::PresentInfoKHR presentInfo{};
+            vk::PresentInfoKHR presentInfo;
             presentInfo.waitSemaphoreCount = 1;
             presentInfo.pWaitSemaphores = &renderFinished;
+
             presentInfo.swapchainCount = 1;
             presentInfo.pSwapchains = &swapchain;
             presentInfo.pImageIndices = &CurrentSwapchainImageIdx;
 
-            vk::Result presentResult = PresentQueue.presentKHR(presentInfo);
+            [[maybe_unused]] vk::Result presentResult = PresentQueue.presentKHR(presentInfo);
             ASSERT(presentResult == vk::Result::eSuccess || presentResult == vk::Result::eSuboptimalKHR,
                    "Failed to present swapchain image");
+        }
+
+        void VkRendererState::BeginImGuiRendering() const
+        {
+            MANGO_PROFILE_SCOPE()
+
+            GraphicsCommandBuffer.EndRendering();
+
+            if (AutoPresent)
+            {
+                CopyTargetToSwapchain();
+            } else
+            {
+                PrepareTargetForSampling();
+                PrepareSwapchainForRendering();
+            }
+
+            vk::Extent2D extent{TargetImage->GetWidth(), TargetImage->GetHeight()};
+
+            GraphicsCommandBuffer.BeginRendering(Swapchain->GetImageView(CurrentSwapchainImageIdx), vk::ImageView{}, extent,
+                                                 AutoPresent ? vk::AttachmentLoadOp::eLoad : vk::AttachmentLoadOp::eClear);
         }
 
         void VkRendererState::DrawIndexed(U32 indexCount) const { GraphicsCommandBuffer.Raw().drawIndexed(indexCount, 1, 0, 0, 0); }
@@ -439,33 +458,86 @@ namespace Mango::Driver::Vulkan {
 
             vk::CommandBuffer transferCommandBuffer = TransferCommandBuffer.Raw();
 
-            vk::SubmitInfo submission{};
+            vk::SubmitInfo submission;
             submission.commandBufferCount = 1;
             submission.pCommandBuffers = &transferCommandBuffer;
 
-            vk::Result waitRes = Device.waitForFences(TransferFence, vk::True, std::numeric_limits<U64>::max());
+            [[maybe_unused]] vk::Result waitRes = Device.waitForFences(TransferFence, vk::True, std::numeric_limits<U64>::max());
 
             ASSERT(waitRes == vk::Result::eSuccess, "Failed to wait for transfer fence");
 
-            vk::Result resetRes = Device.resetFences(TransferFence);
+            [[maybe_unused]] vk::Result resetRes = Device.resetFences(TransferFence);
             ASSERT(resetRes == vk::Result::eSuccess, "Failed to reset transfer fence");
 
-            vk::Result res = TransferQueue.submit(submission, TransferFence);
+            [[maybe_unused]] vk::Result res = TransferQueue.submit(submission, TransferFence);
 
             ASSERT(res == vk::Result::eSuccess, "Failed to submit transfer command buffer");
         }
 
         void VkRendererState::WaitForTransfer() const
         {
-            vk::Result waitRes = Device.waitForFences(TransferFence, vk::True, std::numeric_limits<U64>::max());
+            [[maybe_unused]] vk::Result waitRes = Device.waitForFences(TransferFence, vk::True, std::numeric_limits<U64>::max());
             ASSERT(waitRes == vk::Result::eSuccess, "Failed to wait for transfer operation complete");
         }
 
-        void VkRendererState::OnWindowResize(const Window* window) const
+        void VkRendererState::ResizeTarget(U32 width, U32 height) const
         {
-            Swapchain->Recreate(VkbDevice, window->GetWidth(), window->GetHeight());
-            DepthImage->Resize(window->GetWidth(), window->GetHeight());
-            TargetImage->Resize(window->GetWidth(), window->GetHeight());
+            Swapchain->Recreate(VkbDevice, width, height);
+            DepthImage->Resize(width, height);
+            TargetImage->Resize(width, height);
+        }
+
+        void VkRendererState::CopyTargetToSwapchain() const
+        {
+            auto* vkTargetImage = reinterpret_cast<VkImage*>(TargetImage.Raw());
+
+            vk::CommandBuffer cmd = GraphicsCommandBuffer.Raw();
+
+            vkTargetImage->TransitionLayout(cmd, vk::ImageLayout::eColorAttachmentOptimal, vk::ImageLayout::eTransferSrcOptimal,
+                                            vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eTransfer,
+                                            vk::AccessFlagBits2::eColorAttachmentWrite, vk::AccessFlagBits2::eTransferRead);
+
+            VkUtils::TransitionImageLayout(cmd, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal,
+                                           vk::PipelineStageFlagBits2::eTransfer, vk::PipelineStageFlagBits2::eTransfer,
+                                           vk::AccessFlagBits2::eNone, vk::AccessFlagBits2::eTransferWrite,
+                                           vk::ImageAspectFlagBits::eColor, CurrentSwapchainImage);
+
+            vk::ImageCopy region;
+            region.srcSubresource.layerCount = 1;
+            region.srcSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
+
+            region.dstSubresource.layerCount = 1;
+            region.dstSubresource.aspectMask = vk::ImageAspectFlagBits::eColor;
+
+            region.extent = vk::Extent3D{TargetImage->GetWidth(), TargetImage->GetHeight(), 1};
+
+            cmd.copyImage(vkTargetImage->GetImage(), vk::ImageLayout::eTransferSrcOptimal, CurrentSwapchainImage,
+                          vk::ImageLayout::eTransferDstOptimal, region);
+
+            VkUtils::TransitionImageLayout(cmd, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eColorAttachmentOptimal,
+                                           vk::PipelineStageFlagBits2::eTransfer, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+                                           vk::AccessFlagBits2::eTransferWrite,
+                                           vk::AccessFlagBits2::eColorAttachmentRead | vk::AccessFlagBits2::eColorAttachmentWrite,
+                                           vk::ImageAspectFlagBits::eColor, CurrentSwapchainImage);
+        }
+
+        void VkRendererState::PrepareTargetForSampling() const
+        {
+            auto* vkTargetImage = reinterpret_cast<VkImage*>(TargetImage.Raw());
+
+            vkTargetImage->TransitionLayout(
+                    GraphicsCommandBuffer.Raw(), vk::ImageLayout::eColorAttachmentOptimal, vk::ImageLayout::eShaderReadOnlyOptimal,
+                    vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eFragmentShader,
+                    vk::AccessFlagBits2::eColorAttachmentWrite, vk::AccessFlagBits2::eShaderSampledRead);
+        }
+
+        void VkRendererState::PrepareSwapchainForRendering() const
+        {
+            VkUtils::TransitionImageLayout(
+                    GraphicsCommandBuffer.Raw(), vk::ImageLayout::eUndefined, vk::ImageLayout::eColorAttachmentOptimal,
+                    vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
+                    vk::AccessFlagBits2::eNone, vk::AccessFlagBits2::eColorAttachmentWrite, vk::ImageAspectFlagBits::eColor,
+                    CurrentSwapchainImage);
         }
 
         VkRendererState* s_VkState = nullptr;
@@ -491,6 +563,8 @@ namespace Mango::Driver::Vulkan {
         s_VkState->EndFrame();
         s_Rendering = false;
     }
+
+    void VkRendererAPI::BeginImGuiRendering() { s_VkState->BeginImGuiRendering(); }
 
     void VkRendererAPI::DrawIndexed(U32 indexCount)
     {
@@ -518,15 +592,17 @@ namespace Mango::Driver::Vulkan {
 
     void VkRendererAPI::WaitIdle()
     {
-        vk::Result waitRes = s_VkState->Device.waitIdle();
+        [[maybe_unused]] vk::Result waitRes = s_VkState->Device.waitIdle();
         ASSERT(waitRes == vk::Result::eSuccess, "Failed to wait for device idle");
     }
+
+    void VkRendererAPI::SetAutoPresent(bool present) { s_VkState->AutoPresent = present; }
 
     std::vector<vk::DescriptorSet> VkRendererAPI::AllocateDescriptorSet(const std::vector<vk::DescriptorSetLayout>& layouts)
     {
         MANGO_PROFILE_SCOPE()
 
-        vk::DescriptorSetAllocateInfo info{};
+        vk::DescriptorSetAllocateInfo info;
         info.descriptorPool = s_VkState->DescriptorPool;
         info.descriptorSetCount = static_cast<U32>(layouts.size());
         info.pSetLayouts = layouts.data();
@@ -540,16 +616,16 @@ namespace Mango::Driver::Vulkan {
 
     void VkRendererAPI::WaitForTransfer() { s_VkState->WaitForTransfer(); }
 
-    void VkRendererAPI::OnWindowResize(const Window* window)
+    void VkRendererAPI::ResizeTarget(U32 width, U32 height)
     {
         MANGO_PROFILE_SCOPE()
 
-        if (window->GetWidth() == 0 || window->GetHeight() == 0)
+        if (width == 0 || height == 0)
             return;
 
         WaitIdle();
 
-        s_VkState->OnWindowResize(window);
+        s_VkState->ResizeTarget(width, height);
     }
 
     vk::Instance VkRendererAPI::GetInstance() { return s_VkState->Instance; }
@@ -575,4 +651,6 @@ namespace Mango::Driver::Vulkan {
     vk::SurfaceFormatKHR VkRendererAPI::GetSurfaceFormat() { return s_VkState->Swapchain->GetFormat(); }
 
     vk::Format VkRendererAPI::GetDepthFormat() { return reinterpret_cast<VkImage*>(s_VkState->DepthImage.Raw())->GetVkFormat(); }
+
+    Shared<Image>& VkRendererAPI::GetTargetImage() { return s_VkState->TargetImage; }
 } // namespace Mango::Driver::Vulkan

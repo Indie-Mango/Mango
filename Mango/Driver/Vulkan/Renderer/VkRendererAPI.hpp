@@ -25,6 +25,8 @@ namespace Mango::Driver::Vulkan {
         static bool BeginFrame();
         static void EndFrame();
 
+        static void BeginImGuiRendering();
+
         static void DrawIndexed(U32 indexCount);
 
         static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer);
@@ -33,12 +35,14 @@ namespace Mango::Driver::Vulkan {
 
         static void WaitIdle();
 
+        static void SetAutoPresent(bool present);
+
         static std::vector<vk::DescriptorSet> AllocateDescriptorSet(const std::vector<vk::DescriptorSetLayout>& layouts);
 
         static void SubmitTransfer();
         static void WaitForTransfer();
 
-        static void OnWindowResize(const Window* window);
+        static void ResizeTarget(U32 width, U32 height);
 
         static vk::Instance GetInstance();
         static vk::PhysicalDevice GetPhysicalDevice();
@@ -56,5 +60,7 @@ namespace Mango::Driver::Vulkan {
 
         static vk::SurfaceFormatKHR GetSurfaceFormat();
         static vk::Format GetDepthFormat();
+
+        static Shared<Image>& GetTargetImage();
     };
 } // namespace Mango::Driver::Vulkan

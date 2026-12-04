@@ -22,6 +22,8 @@ namespace Mango::Driver::Vulkan {
         vk::SwapchainKHR Raw() const { return m_Swapchain.swapchain; }
 
         std::tuple<bool, vk::Image, U32> NextImage() const;
+        vk::ImageView GetImageView(U32 idx) const;
+        
         void Recreate(const vkb::Device& d, U32 width, U32 height);
 
         vk::SurfaceFormatKHR GetFormat() const { return m_Format; }

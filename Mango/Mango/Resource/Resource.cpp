@@ -172,9 +172,9 @@ namespace Mango {
             glm::vec4 BaseColorFactor{1.0f, 1.0f, 1.0f, 1.0f};
             glm::vec4 EmissiveFactor{0.0f, 0.0f, 0.0f, 0.0f};
 
-            float MetallicFactor = 1.0f;
-            float RoughnessFactor = 1.0f;
-            float AlphaCutoff = 0.5f;
+            F32 MetallicFactor = 1.0f;
+            F32 RoughnessFactor = 1.0f;
+            F32 AlphaCutoff = 0.5f;
             U32 Flags = 0;
         };
 
@@ -195,17 +195,17 @@ namespace Mango {
 
         PBRMaterialData data;
 
-        data.BaseColorFactor = {static_cast<float>(pbr.baseColorFactor[0]), static_cast<float>(pbr.baseColorFactor[1]),
-                                static_cast<float>(pbr.baseColorFactor[2]), static_cast<float>(pbr.baseColorFactor[3])};
+        data.BaseColorFactor = {static_cast<F32>(pbr.baseColorFactor[0]), static_cast<F32>(pbr.baseColorFactor[1]),
+                                static_cast<F32>(pbr.baseColorFactor[2]), static_cast<F32>(pbr.baseColorFactor[3])};
 
-        data.EmissiveFactor = {static_cast<float>(src.emissiveFactor[0]), static_cast<float>(src.emissiveFactor[1]),
-                               static_cast<float>(src.emissiveFactor[2]), 0.0f};
+        data.EmissiveFactor = {static_cast<F32>(src.emissiveFactor[0]), static_cast<F32>(src.emissiveFactor[1]),
+                               static_cast<F32>(src.emissiveFactor[2]), 0.0f};
 
-        data.MetallicFactor = static_cast<float>(pbr.metallicFactor);
+        data.MetallicFactor = static_cast<F32>(pbr.metallicFactor);
 
-        data.RoughnessFactor = static_cast<float>(pbr.roughnessFactor);
+        data.RoughnessFactor = static_cast<F32>(pbr.roughnessFactor);
 
-        data.AlphaCutoff = static_cast<float>(src.alphaCutoff);
+        data.AlphaCutoff = static_cast<F32>(src.alphaCutoff);
 
         if (src.alphaMode == fastgltf::AlphaMode::Mask)
             data.Flags |= AlphaMask;

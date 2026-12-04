@@ -1,0 +1,6 @@
+﻿target("Pit")
+    set_kind("binary")
+    add_files("Pit/**.cpp")
+    add_headerfiles("./**.hpp")
+    add_includedirs(".", {public = true})
+    add_deps("Mango-Engine")

@@ -29,6 +29,7 @@
 #include "Mango/Scene/Scene.hpp"
 #include "Mango/Scene/Entity.hpp"
 #include "Mango/Scene/Component.hpp"
+#include "Mango/Scene/Camera3D.hpp"
 
 #include "Mango/Math/Math.hpp"
 

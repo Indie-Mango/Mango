@@ -18,27 +18,19 @@ namespace {
     public:
         Sandbox()
         {
-            Mango::Scene s;
-            Mango::Entity e = s.CreateEntity("Hello");
-            Mango::Logger::Warn("{}", e.GetComponent<Mango::IDComponent>().UUID);
-            Mango::Entity e2 = s.CreateEntity("ahl");
-            Mango::Logger::Warn("{}", e2.GetComponent<Mango::IDComponent>().UUID);
-            e = s.CreateEntity("hello2");
-            Mango::Logger::Warn("{}", e.GetComponent<Mango::IDComponent>().UUID);
-
             m_WindowClosedConnection =
                     Mango::Engine::GetEventBus().Connect<Mango::WindowClosedEvent>([this](const Mango::WindowClosedEvent& e) {
                         m_Running = false;
                         return Mango::EventState::Continue;
                     });
 
+            m_WindowResizedConnection =
+                    Mango::Engine::GetEventBus().Connect<Mango::WindowResizedEvent>([this](const Mango::WindowResizedEvent& e) {
+                        m_Camera.Resize(static_cast<Mango::F32>(e.Window->GetWidth()), static_cast<Mango::F32>(e.Window->GetHeight()));
+                        return Mango::EventState::Continue;
+                    });
+
             Mango::Window* window = Mango::Engine::GetWindow();
-            m_CameraData.Projection = glm::perspectiveZO(
-                    glm::radians(45.0f), static_cast<Mango::F32>(window->GetWidth()) / static_cast<Mango::F32>(window->GetHeight()),
-                    0.01f, 1000.0f);
-            m_CameraData.Projection[1][1] *= -1.0f;
-            m_CameraData.CameraPosition = glm::vec4{0.0f, 0.0f, -10.0f, 0.0f};
-            m_CameraData.View = glm::lookAt(glm::vec3(m_CameraData.CameraPosition), glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
             m_Mesh = Mango::ResourceManager::CreateResource<Mango::Mesh>("Sandbox/Assets/Models/DamagedHelmet/DamagedHelmet.gltf");
             Mango::ResourceManager::LoadResource(m_Mesh);
             auto* rawMesh = reinterpret_cast<Mango::Mesh*>(Mango::ResourceManager::ToRaw(m_Mesh));
@@ -51,6 +43,14 @@ namespace {
             m_LightUniformBuffer = Mango::UniformBuffer::Create(sizeof(Mango::LightData));
             m_LightUniformBuffer->Write(&m_LightData, sizeof(m_LightData));
 
+            m_Camera.Resize(static_cast<Mango::F32>(window->GetWidth()), static_cast<Mango::F32>(window->GetHeight()));
+            m_Camera.Position.z -= 10.0f;
+            m_Camera.Update();
+            m_CameraData.View = m_Camera.GetViewMatrix();
+            m_CameraData.Projection = m_Camera.GetProjectionMatrix();
+            m_CameraUniformBuffer = Mango::UniformBuffer::Create(sizeof(CameraData));
+            m_CameraUniformBuffer->Write(&m_CameraData, sizeof(m_CameraData));
+
             for (Mango::U32 i = 0; i < rawMesh->SubMeshes.size(); i++)
             {
                 m_Renderables.push_back(
@@ -58,11 +58,9 @@ namespace {
 
                 Mango::MaterialHandle m = rawMesh->SubMeshes[i].Material;
 
-                auto ub = Mango::UniformBuffer::Create(sizeof(CameraData));
-                ub->Write(&m_CameraData, sizeof(m_CameraData));
-                Mango::MaterialManager::SetUniformBuffer(m, 0, 0, ub);
+                Mango::MaterialManager::SetUniformBuffer(m, 0, 0, m_CameraUniformBuffer);
 
-                ub = Mango::UniformBuffer::Create(sizeof(ObjectData));
+                auto ub = Mango::UniformBuffer::Create(sizeof(ObjectData));
                 ub->Write(&m_ObjectData, sizeof(m_ObjectData));
                 Mango::MaterialManager::SetUniformBuffer(m, 0, 1, ub);
 
@@ -79,14 +77,35 @@ namespace {
             Mango::PipelineManager::Release(Mango::Renderer3D::GetPbrPipeline());
         }
 
-        void Update(Mango::F32 ts) override {}
+        void Update(Mango::F32 ts) override
+        {
+            constexpr float camSpeed = 2.0f;
+
+            Mango::Window* window = Mango::Engine::GetWindow();
+            if (window->IsKeyPressed(Mango::Key::W))
+                m_Camera.Position += m_Camera.FrontDirection * camSpeed * ts;
+            if (window->IsKeyPressed(Mango::Key::S))
+                m_Camera.Position -= m_Camera.FrontDirection * camSpeed * ts;
+            if (window->IsKeyPressed(Mango::Key::D))
+                m_Camera.Position += m_Camera.GetRightDirection() * camSpeed * ts;
+            if (window->IsKeyPressed(Mango::Key::A))
+                m_Camera.Position -= m_Camera.GetRightDirection() * camSpeed * ts;
+            
+            m_Camera.FrontDirection = m_Position - m_Camera.Position;
+
+            m_Camera.Update();
+            m_CameraData.View = m_Camera.GetViewMatrix();
+            m_CameraData.Projection = m_Camera.GetProjectionMatrix();
+            m_CameraData.CameraPosition = glm::vec4{m_Camera.Position, 0.0f};
+            m_CameraUniformBuffer->Write(&m_CameraData, sizeof(m_CameraData));
+        }
 
         void Render(Mango::F32 ts) const override { Mango::Renderer3D::DrawList(m_Renderables); }
 
         void ImGuiRender(Mango::F32 ts) override
         {
             ImGui::Begin("Settings");
-            if (ImGui::InputFloat3("Object pos", &m_Position[0]) || ImGui::SliderFloat("Object scale", &m_Scale[0], 0.01f, 2.0f))
+            if (ImGui::InputFloat3("Object pos", &m_Position[0]) || ImGui::SliderFloat("Object scale", &m_Scale[0], 0.01f, 5.0f))
             {
                 m_Scale = glm::vec3{m_Scale.x};
 
@@ -117,11 +136,14 @@ namespace {
 
     private:
         Mango::EventConnection<Mango::WindowClosedEvent> m_WindowClosedConnection;
+        Mango::EventConnection<Mango::WindowResizedEvent> m_WindowResizedConnection;
 
         std::vector<Mango::Shared<Mango::UniformBuffer>> m_ObjectUniformBuffers;
         Mango::Shared<Mango::UniformBuffer> m_LightUniformBuffer;
+        Mango::Shared<Mango::UniformBuffer> m_CameraUniformBuffer;
         CameraData m_CameraData;
         ObjectData m_ObjectData;
+        Mango::Camera3D m_Camera{};
         Mango::LightData m_LightData{};
 
         glm::vec3 m_Position{0.0f};

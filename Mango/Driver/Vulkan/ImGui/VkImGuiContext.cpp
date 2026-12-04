@@ -69,8 +69,7 @@ namespace Mango::Driver::Vulkan {
         vkInitInfo.PipelineInfoMain.PipelineRenderingCreateInfo.colorAttachmentCount = 1;
         vkInitInfo.PipelineInfoMain.PipelineRenderingCreateInfo.pColorAttachmentFormats = &colorFormat;
 
-        vkInitInfo.PipelineInfoMain.PipelineRenderingCreateInfo.depthAttachmentFormat =
-                static_cast<VkFormat>(VkRendererAPI::GetDepthFormat());
+        vkInitInfo.PipelineInfoMain.PipelineRenderingCreateInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
 
         ImGui_ImplVulkan_Init(&vkInitInfo);
     }
@@ -100,6 +99,8 @@ namespace Mango::Driver::Vulkan {
         MANGO_PROFILE_SCOPE()
 
         ImGui::Render();
+        VkRendererAPI::BeginImGuiRendering();
+
         ImDrawData* drawData = ImGui::GetDrawData();
         ImGui_ImplVulkan_RenderDrawData(drawData, VkRendererAPI::GetGraphicsCommandBufferRaw());
     }

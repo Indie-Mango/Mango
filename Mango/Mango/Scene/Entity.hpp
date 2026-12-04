@@ -8,11 +8,7 @@ namespace Mango {
     class Entity
     {
     public:
-        ~Entity()
-        {
-            if (m_Scene)
-                Destroy();
-        }
+        ~Entity() = default;
 
         Entity(const Entity& other) = delete;
         Entity& operator=(const Entity& other) = delete;
@@ -69,12 +65,8 @@ namespace Mango {
 
         void Destroy()
         {
-            if (m_Scene->IsValidEntity(*this))
-            {
-                m_Scene->DestroyEntity(*this);
-                m_Entity = entt::null;
-                m_Scene = nullptr;
-            }
+            m_Entity = entt::null;
+            m_Scene = nullptr;
         }
 
     private:

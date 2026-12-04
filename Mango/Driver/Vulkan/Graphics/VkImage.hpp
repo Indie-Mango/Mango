@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Mango/Graphics/Image.hpp"
 
+#include <imgui_impl_vulkan.h>
 #include <vulkan/vulkan.hpp>
 
 namespace Mango::Driver::Vulkan {
@@ -19,6 +20,25 @@ namespace Mango::Driver::Vulkan {
 
         void Resize(U32 width, U32 height) override;
         void SetData(const void* data) override;
+
+        void RegisterToImGui() override
+        {
+            if (m_RegisteredToImGui)
+                return;
+
+            m_ImGuiTextureID = reinterpret_cast<ImTextureID>(
+                    ImGui_ImplVulkan_AddTexture(m_Sampler, m_View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+            m_RegisteredToImGui = true;
+        }
+
+        void UnRegisterFromImGui() override
+        {
+            if (!m_RegisteredToImGui)
+                return;
+
+            ImGui_ImplVulkan_RemoveTexture(reinterpret_cast<VkDescriptorSet>(m_ImGuiTextureID));
+            m_RegisteredToImGui = false;
+        }
 
         vk::Image GetImage() const { return m_Image; }
         vk::ImageView GetView() const { return m_View; }

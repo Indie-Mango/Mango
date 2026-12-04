@@ -19,7 +19,8 @@ namespace Mango::Driver::Vulkan {
         void Begin() const;
         void End() const;
 
-        void BeginRendering(vk::ImageView imageView, vk::ImageView depthImageView, vk::Extent2D extent) const;
+        void BeginRendering(vk::ImageView imageView, vk::ImageView depthImageView, vk::Extent2D extent,
+                            vk::AttachmentLoadOp loadOp = vk::AttachmentLoadOp::eClear) const;
         void EndRendering() const;
 
         vk::CommandBuffer Raw() const { return m_Buffer; }

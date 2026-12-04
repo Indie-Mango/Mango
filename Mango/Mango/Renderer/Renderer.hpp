@@ -5,6 +5,7 @@
 #include "Mango/Memory/Smart.hpp"
 
 namespace Mango {
+    class Image;
     class IndexBuffer;
     class VertexBuffer;
     class Window;
@@ -35,6 +36,9 @@ namespace Mango {
 
         static void WaitIdle();
 
-        static void OnWindowResize(const Window* window);
+        static void ResizeTarget(U32 width, U32 height);
+
+        static void SetAutoPresent(bool present);
+        static Shared<Image>& GetTargetImage();
     };
 } // namespace Mango

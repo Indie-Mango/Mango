@@ -77,11 +77,11 @@ namespace Mango {
         glm::vec4 BaseColor{1.0f};
         glm::vec3 EmissiveColor{0.0f};
 
-        float Metallic = 1.0f;
-        float Roughness = 1.0f;
+        F32 Metallic = 1.0f;
+        F32 Roughness = 1.0f;
 
         bool DoubleSided = false;
-        float AlphaCutoff = 0.5f;
+        F32 AlphaCutoff = 0.5f;
 
         fastgltf::AlphaMode AlphaMode = fastgltf::AlphaMode::Opaque;
     };
