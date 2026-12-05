@@ -37,6 +37,7 @@ namespace Mango::Driver::Vulkan {
                 return;
 
             ImGui_ImplVulkan_RemoveTexture(reinterpret_cast<VkDescriptorSet>(m_ImGuiTextureID));
+            m_ImGuiTextureID = 0;
             m_RegisteredToImGui = false;
         }
 

@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "Mango/Mango.hpp"
 #include "Pit/Launcher.hpp"
+#include "Pit/Panel/AssetPanel.hpp"
 #include "Pit/Panel/ViewportPanel.hpp"
 
 namespace Mango::Pit {
@@ -11,11 +12,6 @@ namespace Mango::Pit {
         {
             m_WindowClosedConnection = Engine::GetEventBus().Connect<WindowClosedEvent>([this](const WindowClosedEvent& e) {
                 m_Running = false;
-                return EventState::Continue;
-            });
-
-            m_WindowResizedConnection = Engine::GetEventBus().Connect<WindowResizedEvent>([this](const WindowResizedEvent& e) {
-                Renderer::ResizeTarget(e.Window->GetWidth(), e.Window->GetHeight());
                 return EventState::Continue;
             });
 
@@ -38,6 +34,9 @@ namespace Mango::Pit {
 
         void ImGuiRender(F32 ts) override
         {
+            if (!m_Launcher)
+                ImGui::DockSpaceOverViewport();
+
             for (auto& p : m_Panels)
                 p->ImGuiRender();
 
@@ -47,6 +46,8 @@ namespace Mango::Pit {
 
                 if (m_Launcher->IsProjectOpen())
                 {
+                    m_ProjectPath = m_Launcher->GetProjectPath();
+
                     delete m_Launcher;
                     m_Launcher = nullptr;
 
@@ -55,14 +56,21 @@ namespace Mango::Pit {
             }
         }
 
+        const Path& GetProjectPath() { return m_ProjectPath; }
+
     private:
-        void OpenPanels() { m_Panels.push_back(Unique<ViewportPanel>::Create(this)); }
+        void OpenPanels()
+        {
+            m_Panels.push_back(Unique<ViewportPanel>::Create(this));
+            m_Panels.push_back(Unique<AssetPanel>::Create(this));
+        }
 
     private:
         Launcher* m_Launcher;
         std::vector<Unique<Panel>> m_Panels;
 
+        Path m_ProjectPath;
+
         EventConnection<WindowClosedEvent> m_WindowClosedConnection;
-        EventConnection<WindowResizedEvent> m_WindowResizedConnection;
     };
 } // namespace Mango::Pit

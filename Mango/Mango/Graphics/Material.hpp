@@ -45,7 +45,7 @@ namespace Mango {
 
         std::vector<BufferBinding> m_Buffers;
         std::vector<TextureBinding> m_Textures;
-        
+
         bool m_Dirty = false;
     };
 } // namespace Mango

@@ -12,6 +12,7 @@ namespace Mango {
     namespace {
         ImFont* s_DefaultFont = nullptr;
         ImFont* s_BoldFont = nullptr;
+        ImFont* s_SmallFont = nullptr;
     } // namespace
 
     ImGuiContext* ImGuiContext::Create(const Window* window)
@@ -28,6 +29,8 @@ namespace Mango {
     ImFont* ImGuiContext::DefaultFont() { return s_DefaultFont; }
 
     ImFont* ImGuiContext::BoldFont() { return s_BoldFont; }
+
+    ImFont* ImGuiContext::SmallFont() { return s_SmallFont; }
 
     ImGuiContext::ImGuiContext()
     {
@@ -46,6 +49,10 @@ namespace Mango {
         s_BoldFont =
                 io.Fonts->AddFontFromFileTTF("Assets/Fonts/JetBrainsMono-Bold.ttf", 36.0f, nullptr, io.Fonts->GetGlyphRangesDefault());
         ASSERT(s_BoldFont != nullptr, "Failed to load font");
+
+        s_SmallFont = io.Fonts->AddFontFromFileTTF("Assets/Fonts/JetBrainsMono-Regular.ttf", 16.0f, nullptr,
+                                                   io.Fonts->GetGlyphRangesDefault());
+        ASSERT(s_SmallFont != nullptr, "Failed to load font");
 
         // ImGui dracula style from https://github.com/ocornut/imgui/issues/707#issuecomment-4107169777
 

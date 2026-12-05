@@ -20,7 +20,7 @@ namespace Mango {
 
         Entity CreateEntity(std::string name = "", UUID id = 0);
         void DestroyEntity(const Entity& entity);
-        
+
         bool IsValidEntity(const Entity& entity) const;
 
         template<typename T>
@@ -28,7 +28,7 @@ namespace Mango {
         {
             return m_Registry.view<T>();
         }
-        
+
         template<typename T>
         decltype(auto) Storage()
         {

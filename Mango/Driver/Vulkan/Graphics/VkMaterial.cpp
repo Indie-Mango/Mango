@@ -61,7 +61,7 @@ namespace Mango::Driver::Vulkan {
 
             VkRendererAPI::GetDevice().updateDescriptorSets(write, nullptr);
         }
-        
+
         m_Dirty = false;
     }
 

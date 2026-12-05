@@ -52,6 +52,10 @@ namespace Mango::Driver::Vulkan {
         ASSERT(IsFormatSupported(), "Image format {} is not supported for this usage on this device", vk::to_string(m_VkFormat));
 
         CreateSampler();
+
+        if (width == 0 || height == 0)
+            return;
+
         Allocate();
 
         if (data)
@@ -82,13 +86,15 @@ namespace Mango::Driver::Vulkan {
         m_Width = width;
         m_Height = height;
 
-        if (m_RegisteredToImGui)
+        bool wasRegisteredToImGui = m_RegisteredToImGui;
+
+        if (wasRegisteredToImGui)
             UnRegisterFromImGui();
 
         Free();
         Allocate();
 
-        if (m_RegisteredToImGui)
+        if (wasRegisteredToImGui)
             RegisterToImGui();
     }
 

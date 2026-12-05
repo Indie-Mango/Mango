@@ -21,6 +21,7 @@ namespace Mango {
 
         static ImFont* DefaultFont();
         static ImFont* BoldFont();
+        static ImFont* SmallFont();
 
     protected:
         ImGuiContext();

@@ -28,7 +28,7 @@ namespace Mango {
     Window::~Window()
     {
         MANGO_PROFILE_SCOPE()
-        
+
         if (m_Data.Open)
         {
             Close();
@@ -81,7 +81,7 @@ namespace Mango {
     void Window::Close() const
     {
         MANGO_PROFILE_SCOPE()
-        
+
         glfwDestroyWindow(m_Window);
     }
 
@@ -125,14 +125,14 @@ namespace Mango {
     bool WindowContext::Create()
     {
         MANGO_PROFILE_SCOPE()
-        
+
         return glfwInit();
     }
 
     void WindowContext::Destroy()
     {
         MANGO_PROFILE_SCOPE()
-        
+
         glfwTerminate();
     }
 

@@ -37,7 +37,7 @@ namespace Mango {
     void Engine::Init(std::vector<std::string>&& args, Arena& arena, AppCreateFunc appCreateFn)
     {
         MANGO_PROFILE_SCOPE()
-        
+
         s_Engine = arena.Create<Engine>(std::move(args), arena);
         s_Engine->CreateState(appCreateFn);
     }
@@ -45,7 +45,7 @@ namespace Mango {
     void Engine::Shutdown(Arena& arena)
     {
         MANGO_PROFILE_SCOPE()
-        
+
         arena.Destroy<Engine>(s_Engine);
     }
 
@@ -58,7 +58,7 @@ namespace Mango {
     void Engine::Run()
     {
         MANGO_PROFILE_SCOPE()
-        
+
         s_Engine->RunImpl();
     }
 

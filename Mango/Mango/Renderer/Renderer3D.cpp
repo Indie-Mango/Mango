@@ -81,7 +81,7 @@ namespace Mango {
         s_WhiteTexture.~Texture();
         s_DefaultNormalTexture.~Texture();
         s_BlackSrgbTexture.~Texture();
-        
+
         PipelineManager::Release(s_PbrPipeline);
     }
 

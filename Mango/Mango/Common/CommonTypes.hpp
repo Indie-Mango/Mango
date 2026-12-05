@@ -17,7 +17,7 @@ namespace Mango {
     using S16 = std::int16_t;
     using S32 = std::int32_t;
     using S64 = std::int64_t;
-    
+
     using UUID = U64;
 
     using ResourceHandle = U64;

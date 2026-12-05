@@ -90,7 +90,7 @@ namespace {
                 m_Camera.Position += m_Camera.GetRightDirection() * camSpeed * ts;
             if (window->IsKeyPressed(Mango::Key::A))
                 m_Camera.Position -= m_Camera.GetRightDirection() * camSpeed * ts;
-            
+
             m_Camera.FrontDirection = m_Position - m_Camera.Position;
 
             m_Camera.Update();

@@ -13,22 +13,34 @@
 #include <stb/stb_image.h>
 
 namespace Mango {
-    bool Picture::Load() // TODO: Don't hardcode desired channels
+    bool Picture::Load()
     {
         Loaded = false;
+
+        Width = 0;
+        Height = 0;
+        Channels = 0;
 
         if (!File.IsOpen())
             return false;
 
-        int w, h, c;
+        int w = 0, h = 0, c = 0;
+
         Data = reinterpret_cast<std::byte*>(stbi_load(File.String().c_str(), &w, &h, &c, STBI_rgb_alpha));
+
+        if (!Data)
+        {
+            Logger::Error("Failed to load picture {}: {}", File.String(), stbi_failure_reason());
+
+            return false;
+        }
 
         Width = w;
         Height = h;
-        Channels = c;
-
+        Channels = 4;
         Loaded = true;
-        return Data;
+
+        return true;
     }
 
     void Picture::Unload()

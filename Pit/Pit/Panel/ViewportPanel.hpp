@@ -23,9 +23,7 @@ namespace Mango::Pit {
         ViewportPanel(ViewportPanel&& other) = delete;
         ViewportPanel& operator=(ViewportPanel&& other) = delete;
 
-        void Update() override
-        {
-        }
+        void Update() override {}
 
         void Render() override {}
 
@@ -33,7 +31,7 @@ namespace Mango::Pit {
         {
             Shared<Image>& targetImage = Renderer::GetTargetImage();
 
-            ImGui::Begin("Viewport");
+            ImGui::Begin("Viewport", nullptr, ImGuiWindowFlags_NoDecoration);
 
             ImGui::Image(ImTextureRef{targetImage->GetImGuiTextureID()}, ImGui::GetContentRegionAvail());
 

@@ -22,10 +22,8 @@ namespace Mango::Pit {
             ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
             ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
 
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-
             ImGui::Begin("Launch", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoResize);
-            
+
             ImGui::PushFont(ImGuiContext::BoldFont());
             ImGui::Text("Welcome to Mango!");
             ImGui::PopFont();
@@ -35,15 +33,14 @@ namespace Mango::Pit {
 
             ImGui::SameLine();
 
-            if (ImGui::Button("Open", ImVec2{60, 30}) && !m_Path.empty())
+            if (ImGui::Button(IsProject() ? "Open" : "Create", ImVec2{80, 30}) && !m_Path.empty())
                 OpenProject();
 
             ImGui::End();
-            
-            ImGui::PopStyleVar();
         }
 
         bool IsProjectOpen() const { return m_ProjectOpen; }
+        Path GetProjectPath() const { return m_Path; }
 
     private:
         void OpenProject()

@@ -57,11 +57,8 @@ namespace Mango::Driver::Vulkan {
 
         return {true, m_Images[imageIdx.value], imageIdx.value};
     }
-    
-    vk::ImageView VkSwapchain::GetImageView(U32 idx) const
-    {
-        return m_ImageViews[idx];
-    }
+
+    vk::ImageView VkSwapchain::GetImageView(U32 idx) const { return m_ImageViews[idx]; }
 
     void VkSwapchain::Recreate(const vkb::Device& d, U32 width, U32 height)
     {

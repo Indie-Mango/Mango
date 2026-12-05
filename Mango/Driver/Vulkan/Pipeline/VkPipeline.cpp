@@ -163,7 +163,7 @@ namespace Mango::Driver::Vulkan {
         CreatePipelineLayout();
         CreatePipeline(info, vertShader, fragShader);
     }
-    
+
     VkPipeline::~VkPipeline()
     {
         MANGO_PROFILE_SCOPE()

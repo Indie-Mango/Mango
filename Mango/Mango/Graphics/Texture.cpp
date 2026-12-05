@@ -17,7 +17,7 @@ namespace Mango {
     Texture::Texture(const Picture* picture)
     {
         MANGO_PROFILE_SCOPE()
-        
+
         FromPicture(picture);
     }
 
