@@ -8,10 +8,11 @@ namespace Mango {
     class Entity
     {
     public:
+        Entity(entt::entity entity, Scene* scene) : m_Entity(entity), m_Scene(scene) {}
         ~Entity() = default;
 
-        Entity(const Entity& other) = delete;
-        Entity& operator=(const Entity& other) = delete;
+        Entity(const Entity& other) = default;
+        Entity& operator=(const Entity& other) = default;
 
         Entity(Entity&& other) = default;
         Entity& operator=(Entity&& other) noexcept
@@ -46,6 +47,12 @@ namespace Mango {
             return m_Scene->m_Registry.emplace<T>(m_Entity, std::forward<T>(args)...);
         }
 
+        template<typename T, typename... Args>
+        T& GetOrAddComponent(Args&&... args)
+        {
+            return m_Scene->m_Registry.get_or_emplace<T>(m_Entity, std::forward<T>(args)...);
+        }
+
         template<typename T>
         void RemoveComponent() const
         {
@@ -59,6 +66,38 @@ namespace Mango {
             ASSERT(HasComponent<Types...>(), "Must have component to operate on it");
             return m_Scene->m_Registry.get<Types...>(m_Entity);
         }
+
+        void SetParent(const Entity& parent) const
+        {
+            for (auto current = parent.m_Entity; current != entt::null;
+                 current = m_Scene->m_Registry.get<RelationshipComponent>(current).Parent)
+            {
+                if (current == m_Entity)
+                    return;
+            }
+
+            auto& relationship = GetComponent<RelationshipComponent>();
+
+            if (relationship.Parent == parent.m_Entity)
+                return;
+
+            if (relationship.Parent != entt::null)
+            {
+                auto& children = m_Scene->m_Registry.get<RelationshipComponent>(relationship.Parent).Children;
+                std::erase(children, m_Entity);
+            }
+
+            relationship.Parent = parent.m_Entity;
+
+            if (parent.m_Entity != entt::null)
+            {
+                parent.GetComponent<RelationshipComponent>().Children.push_back(m_Entity);
+            }
+        }
+
+        bool Valid() const { return m_Scene->IsValidEntity(*this); }
+
+        entt::entity GetEntity() const { return m_Entity; }
 
     private:
         Entity(Scene* scene) : m_Scene(scene) { m_Entity = m_Scene->m_Registry.create(); }

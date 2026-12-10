@@ -60,7 +60,10 @@ namespace Mango {
 
     void Renderer::DrawIndexed(U32 indexCount) { RendererAPI::DrawIndexed(indexCount); }
 
-    void Renderer::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) { RendererAPI::SetVertexBuffer(vertexBuffer); }
+    void Renderer::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding)
+    {
+        RendererAPI::SetVertexBuffer(vertexBuffer, binding);
+    }
 
     void Renderer::SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer) { RendererAPI::SetIndexBuffer(indexBuffer); }
 

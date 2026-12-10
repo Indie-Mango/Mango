@@ -20,6 +20,7 @@ namespace Mango {
 
     using UUID = U64;
 
+    using AssetHandle = U64;
     using ResourceHandle = U64;
 
     using PipelineHandle = U64;

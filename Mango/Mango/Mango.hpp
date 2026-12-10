@@ -31,6 +31,10 @@
 #include "Mango/Scene/Entity.hpp"
 #include "Mango/Scene/Scene.hpp"
 
+#include "Mango/Resource/AssetManager.hpp"
+#include "Mango/Resource/Resource.hpp"
+#include "Mango/Resource/ResourceManager.hpp"
+
 #include "Mango/Math/Math.hpp"
 
 #include "Mango/Memory/Arena.hpp"

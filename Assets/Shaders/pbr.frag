@@ -24,7 +24,7 @@ struct Light
     ivec4 Type;
 };
 
-layout (set = 0, binding = 2, std140) uniform LightData
+layout (set = 0, binding = 1, std140) uniform LightData
 {
     Light Lights[MAX_LIGHTS];
     ivec4 LightCount;

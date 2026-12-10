@@ -21,6 +21,27 @@ namespace Mango::Pit {
         ResourceManager::Release(pic);
 
         m_CurrentDir = m_App->GetProjectPath() / "Assets";
+
+        for (const auto& entry : std::filesystem::recursive_directory_iterator{m_CurrentDir})
+        {
+            if (!entry.is_directory() && entry.path().extension().string() == ".gltf")
+            {
+                AssetHandle asset = AssetManager::GetOrCreate(entry.path());
+                ResourceManager::LoadResource(AssetManager::GetResource(asset));
+            }
+        }
+    }
+
+    AssetPanel::~AssetPanel()
+    {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator{m_CurrentDir})
+        {
+            if (!entry.is_directory() && entry.path().extension().string() == ".gltf")
+            {
+                AssetHandle asset = AssetManager::GetOrCreate(entry.path());
+                ResourceManager::UnloadResource(AssetManager::GetResource(asset));
+            }
+        }
     }
 
     void AssetPanel::ImGuiRender()
@@ -55,6 +76,15 @@ namespace Mango::Pit {
                 if (entry.path().extension().string() == ".gltf")
                 {
                     ImGui::Image(m_ModelIcon.GetImage()->GetImGuiTextureID(), ImVec2{80.0f, 80.0f});
+                    if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID))
+                    {
+                        AssetDragDropPayload payload{.Handle = AssetManager::GetOrCreate(entry.path()), .Type = AssetType::Mesh};
+                        ImGui::SetDragDropPayload("Asset", &payload, sizeof(payload));
+
+                        ImGui::Image(m_ModelIcon.GetImage()->GetImGuiTextureID(), ImVec2{60.0f, 60.0f});
+
+                        ImGui::EndDragDropSource();
+                    }
                 } else
                 {
                     ImGui::Image(m_QuestionMarkIcon.GetImage()->GetImGuiTextureID(), ImVec2{80.0f, 80.0f});
@@ -67,7 +97,14 @@ namespace Mango::Pit {
 
             ImGui::PopID();
 
-            ImGui::SameLine();
+            float windowRight = ImGui::GetCursorScreenPos().x
+                                    + ImGui::GetContentRegionAvail().x;
+
+            float itemRight = ImGui::GetItemRectMax().x;
+            float spacing = ImGui::GetStyle().ItemSpacing.x;
+
+            if (windowRight - itemRight - spacing >= 100.0f)
+                ImGui::SameLine();
         }
 
         ImGui::PopFont();

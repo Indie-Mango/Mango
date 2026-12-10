@@ -75,7 +75,8 @@ namespace Mango {
 
     struct PipelineInfo
     {
-        VertexBufferLayout VertexBufferLayout = {};
+        VertexBufferLayout VBOLayout = {};
+        VertexBufferLayout InstanceVBOLayout = {};
 
         PipelineLayout PipelineLayout;
 

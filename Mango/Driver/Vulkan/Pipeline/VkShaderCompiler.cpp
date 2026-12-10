@@ -135,9 +135,9 @@ namespace Mango::Driver::Vulkan {
         options.SetOptimizationLevel(shaderc_optimization_level_performance);
 
         options.AddMacroDefinition("MAX_LIGHTS", std::to_string(LightData::MaxLights));
-        options.AddMacroDefinition("LIGHT_DIRECTIONAL", std::to_string(Light::Directional));
-        options.AddMacroDefinition("LIGHT_POINT", std::to_string(Light::Point));
-        options.AddMacroDefinition("LIGHT_SPOT", std::to_string(Light::Spot));
+        options.AddMacroDefinition("LIGHT_DIRECTIONAL", std::to_string(LightComponent::Directional));
+        options.AddMacroDefinition("LIGHT_POINT", std::to_string(LightComponent::Point));
+        options.AddMacroDefinition("LIGHT_SPOT", std::to_string(LightComponent::Spot));
 
         shaderc::SpvCompilationResult result =
                 compiler.CompileGlslToSpv(source, kind, shader.GetPath().filename().string().c_str(), "main", options);

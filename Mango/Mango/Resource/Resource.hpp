@@ -68,6 +68,8 @@ namespace Mango {
     {
         Shared<VertexBuffer> VertexBuffer;
         Shared<IndexBuffer> IndexBuffer;
+        
+        glm::mat4 Model;
 
         MaterialHandle Material;
     };

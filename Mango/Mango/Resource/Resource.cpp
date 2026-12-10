@@ -92,8 +92,20 @@ namespace Mango {
             Materials.push_back(handle);
         }
 
-        for (const auto& mesh : asset.meshes)
+        for (const auto& node : asset.nodes)
         {
+            if (!node.meshIndex.has_value())
+                continue;
+
+            const fastgltf::Mesh& mesh = asset.meshes[*node.meshIndex];
+            auto matrix = fastgltf::getTransformMatrix(node);
+
+            glm::mat4 model{1.0f};
+
+            for (int col = 0; col < 4; col++)
+                for (int row = 0; row < 4; row++)
+                    model[col][row] = matrix[col][row];
+
             for (const auto& primitive : mesh.primitives)
             {
                 if (primitive.type != fastgltf::PrimitiveType::Triangles)
@@ -155,10 +167,12 @@ namespace Mango {
                 }
 
                 SubMesh submesh;
-                submesh.VertexBuffer = VertexBuffer::Create(
-                        VertexBufferLayout{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2},
-                        static_cast<U32>(vertices.size()), vertices.data());
+
+                VertexBufferLayout VBOLayout{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2};
+
+                submesh.VertexBuffer = VertexBuffer::Create(VBOLayout, static_cast<U32>(vertices.size()), vertices.data());
                 submesh.IndexBuffer = IndexBuffer::Create(indices);
+                submesh.Model = model;
                 submesh.Material = Materials[primitive.materialIndex.value()];
 
                 SubMeshes.push_back(std::move(submesh));
@@ -201,6 +215,7 @@ namespace Mango {
         };
 
         MaterialHandle material = MaterialManager::CreateMaterial(Renderer3D::GetPbrPipeline());
+        Renderer3D::InitMaterialUniformBuffers(material);
         Renderer3D::SetDefaultMaterialTextures(material);
 
         const auto& pbr = src.pbrData;

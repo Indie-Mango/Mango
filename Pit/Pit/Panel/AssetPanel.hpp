@@ -3,12 +3,23 @@
 #include "Pit/Panel/Panel.hpp"
 
 namespace Mango::Pit {
+    enum class AssetType : U8
+    {
+        None,
+        Mesh
+    };
+
+    struct AssetDragDropPayload
+    {
+        AssetHandle Handle = 0;
+        AssetType Type = AssetType::None;
+    };
+
     class AssetPanel : public Panel
     {
     public:
         AssetPanel(PitApp* app);
-
-        ~AssetPanel() override = default;
+        ~AssetPanel() override;
 
         AssetPanel(const AssetPanel& other) = delete;
         AssetPanel& operator=(const AssetPanel& other) = delete;

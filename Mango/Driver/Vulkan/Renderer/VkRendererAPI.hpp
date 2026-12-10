@@ -29,7 +29,7 @@ namespace Mango::Driver::Vulkan {
 
         static void DrawIndexed(U32 indexCount);
 
-        static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer);
+        static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding);
         static void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer);
         static void SetPipeline(PipelineHandle pipeline);
 

@@ -4,11 +4,19 @@
 #include "Mango/Graphics/MaterialManager.hpp"
 #include "Mango/Graphics/Pipeline.hpp"
 #include "Mango/Graphics/PipelineManager.hpp"
+#include "Mango/Graphics/UniformBuffer.hpp"
+#include "Mango/Renderer/Light.hpp"
 #include "Mango/Resource/ResourceManager.hpp"
+#include "Mango/Scene/Camera3D.hpp"
+#include "Mango/Scene/Component.hpp"
+#include "Mango/Scene/Entity.hpp"
 
 namespace Mango {
     namespace {
         PipelineHandle s_PbrPipeline;
+
+        Shared<UniformBuffer> s_CameraUniformBuffer;
+        Shared<UniformBuffer> s_LightUniformBuffer;
 
         Texture s_WhiteSrgbTexture;
         Texture s_WhiteTexture;
@@ -27,7 +35,10 @@ namespace Mango {
 
     void Renderer3D::Init()
     {
-        VertexBufferLayout vertexBufferLayout{{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2}};
+        VertexBufferLayout vboLayout{{ShaderDataType::Float3, ShaderDataType::Float3, ShaderDataType::Float2}};
+
+        VertexBufferLayout instanceVBOLayout{
+                {ShaderDataType::Float4, ShaderDataType::Float4, ShaderDataType::Float4, ShaderDataType::Float4}};
 
         PipelineLayout pipelineLayout{
                 .DescriptorSets = {
@@ -36,9 +47,7 @@ namespace Mango {
                                  {
                                          {.Binding = 0, .Type = PipelineDescriptorType::UniformBuffer}, // Camera
 
-                                         {.Binding = 1, .Type = PipelineDescriptorType::UniformBuffer}, // Object / Model
-
-                                         {.Binding = 2, .Type = PipelineDescriptorType::UniformBuffer}, // Lights
+                                         {.Binding = 1, .Type = PipelineDescriptorType::UniformBuffer}, // Lights
                                  },
                          .Set = 0,
                          .Stage = PipelineStage::All},
@@ -62,12 +71,16 @@ namespace Mango {
                          .Stage = PipelineStage::Fragment}}};
 
         PipelineInfo pipelineInfo;
-        pipelineInfo.VertexBufferLayout = vertexBufferLayout;
+        pipelineInfo.VBOLayout = vboLayout;
+        pipelineInfo.InstanceVBOLayout = instanceVBOLayout;
         pipelineInfo.PipelineLayout = pipelineLayout;
 
         File vertShaderFile{"Assets/Shaders/pbr.vert", FileMode::Read};
         File fragShaderFile{"Assets/Shaders/pbr.frag", FileMode::Read};
         s_PbrPipeline = PipelineManager::CreatePipeline(pipelineInfo, vertShaderFile, fragShaderFile);
+
+        s_CameraUniformBuffer = UniformBuffer::Create(sizeof(CameraData));
+        s_LightUniformBuffer = UniformBuffer::Create(sizeof(LightData));
 
         s_WhiteSrgbTexture = CreateDefaultTexture(255, 255, 255, 255, ImageFormat::RGBA8Srgb);
         s_WhiteTexture = CreateDefaultTexture(255, 255, 255, 255, ImageFormat::RGBA8Unorm);
@@ -82,28 +95,84 @@ namespace Mango {
         s_DefaultNormalTexture.~Texture();
         s_BlackSrgbTexture.~Texture();
 
+        s_CameraUniformBuffer.Reset();
+        s_LightUniformBuffer.Reset();
+
         PipelineManager::Release(s_PbrPipeline);
     }
 
-    void Renderer3D::DrawList(std::span<const Renderable3D> list)
+    void Renderer3D::DrawMesh(const MeshComponent& mesh)
     {
-        for (auto& r : list)
+        if (!ResourceManager::IsValid(mesh.Resource) || !ResourceManager::IsResourceLoaded(mesh.Resource))
+            return;
+
+        auto* meshResource = reinterpret_cast<Mesh*>(ResourceManager::ToRaw(mesh.Resource));
+
+        if (meshResource->SubMeshes.size() <= mesh.SubMeshIdx)
+            return;
+
+        MaterialManager::Bind(mesh.Material);
+
+        Renderer::SetVertexBuffer(meshResource->SubMeshes[mesh.SubMeshIdx].VertexBuffer, 0);
+        Renderer::SetIndexBuffer(meshResource->SubMeshes[mesh.SubMeshIdx].IndexBuffer);
+
+        Renderer::SetVertexBuffer(mesh.ModelVBO, 1);
+
+        Renderer::DrawIndexed(meshResource->SubMeshes[mesh.SubMeshIdx].IndexBuffer->GetIndexCount());
+    }
+
+    void Renderer3D::DrawScene(Scene& scene, Camera3D& camera)
+    {
+        camera.Update();
+
+        CameraData cameraData{
+                .View = camera.GetViewMatrix(), .Projection = camera.GetProjectionMatrix(), .CameraPosition = {camera.Position, 0.0f}};
+        s_CameraUniformBuffer->Write(&cameraData, sizeof(CameraData));
+
+        auto lightComponents = scene.View<LightComponent>();
+
+        LightData lightData;
+        lightData.LightCount.x = static_cast<int>(lightComponents.size());
+
+        U32 lightIdx = 0;
+        for (auto& e : scene.View<LightComponent>())
         {
-            if (!ResourceManager::IsValid(r.Resource) || !ResourceManager::IsResourceLoaded(r.Resource))
-                continue;
+            ASSERT(lightIdx < LightData::MaxLights, "Too many lights in scene");
+            lightData.Lights[lightIdx] = scene.GetComponent<LightComponent>(e);
 
-            auto* mesh = reinterpret_cast<Mesh*>(ResourceManager::ToRaw(r.Resource));
-
-            if (mesh->SubMeshes.size() <= r.SubmeshIdx)
-                continue;
-
-            MaterialManager::Bind(r.Material);
-
-            Renderer::SetVertexBuffer(mesh->SubMeshes[r.SubmeshIdx].VertexBuffer);
-            Renderer::SetIndexBuffer(mesh->SubMeshes[r.SubmeshIdx].IndexBuffer);
-
-            Renderer::DrawIndexed(mesh->SubMeshes[r.SubmeshIdx].IndexBuffer->GetIndexCount());
+            lightIdx++;
         }
+
+        s_LightUniformBuffer->Write(&lightData, sizeof(lightData));
+
+        for (entt::entity e : scene.View<MeshComponent, TransformComponent>())
+        {
+            Entity entity{e, &scene};
+            if (!entity.GetComponent<IDComponent>().Enabled)
+                continue;
+
+            auto& mc = entity.GetComponent<MeshComponent>();
+            const SubMesh& subMesh = reinterpret_cast<Mesh*>(ResourceManager::ToRaw(mc.Resource))->SubMeshes[mc.SubMeshIdx];
+
+            if (!mc.ModelVBO.Raw())
+            {
+                VertexBufferLayout ModelVBOLayout{ShaderDataType::Float4, ShaderDataType::Float4, ShaderDataType::Float4,
+                                                  ShaderDataType::Float4};
+
+                mc.ModelVBO = VertexBuffer::Create(ModelVBOLayout, 1, nullptr);
+            }
+
+            glm::mat4 transform = scene.GetWorldTransform(e) * subMesh.Model; // TODO: Set MeshComponent entity transform to submesh.Model
+            mc.ModelVBO->SetData(glm::value_ptr(transform));
+
+            DrawMesh(mc);
+        }
+    }
+
+    void Renderer3D::InitMaterialUniformBuffers(MaterialHandle material)
+    {
+        MaterialManager::SetUniformBuffer(material, 0, 0, s_CameraUniformBuffer);
+        MaterialManager::SetUniformBuffer(material, 0, 1, s_LightUniformBuffer);
     }
 
     void Renderer3D::SetDefaultMaterialTextures(MaterialHandle material)

@@ -9,7 +9,7 @@ namespace Mango::Driver::Vulkan {
     class VkVertexBuffer : public VertexBuffer
     {
     public:
-        VkVertexBuffer(const VertexBufferLayout& layout, U32 vertexCount, const void* data);
+        VkVertexBuffer(const VertexBufferLayout& layout, U32 vertexCount,  const void* data);
         ~VkVertexBuffer() override;
 
         VkVertexBuffer(const VkVertexBuffer&) = delete;

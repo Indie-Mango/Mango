@@ -30,7 +30,7 @@ namespace Mango {
 
         static void DrawIndexed(U32 indexCount);
 
-        static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer);
+        static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding);
         static void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer);
         static void SetPipeline(U64 pipeline);
 

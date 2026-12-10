@@ -27,17 +27,21 @@ namespace Mango::Driver::Vulkan {
                 MANGO_EXIT_PROGRAM();
             }
 
-            std::vector<vk::VertexInputAttributeDescription> VertexInputAttributeDesc(const std::vector<ShaderDataType>& elements)
+            std::vector<vk::VertexInputAttributeDescription> VertexInputAttributeDesc(const std::vector<ShaderDataType>& elements,
+                                                                                      U32 binding, U32 startLocation)
             {
                 std::vector<vk::VertexInputAttributeDescription> result;
                 U32 currentStride = 0;
+
                 for (U32 i = 0; i < elements.size(); i++)
                 {
                     vk::VertexInputAttributeDescription desc;
+
                     desc.format = ShaderDataTypeToVkFormat(elements[i]);
-                    desc.binding = 0; // TODO: Multiple vertex buffers
-                    desc.location = i;
+                    desc.binding = binding;
+                    desc.location = startLocation + i;
                     desc.offset = currentStride;
+
                     currentStride += ShaderDataTypeSize(elements[i]);
 
                     result.emplace_back(desc);
@@ -46,12 +50,14 @@ namespace Mango::Driver::Vulkan {
                 return result;
             }
 
-            vk::VertexInputBindingDescription VertexInputBindingDesc(const VertexBufferLayout& layout)
+            vk::VertexInputBindingDescription VertexInputBindingDesc(const VertexBufferLayout& layout, U32 binding,
+                                                                     vk::VertexInputRate inputRate)
             {
                 vk::VertexInputBindingDescription desc;
-                desc.binding = 0u;
+
+                desc.binding = binding;
                 desc.stride = static_cast<U32>(layout.Stride);
-                desc.inputRate = vk::VertexInputRate::eVertex;
+                desc.inputRate = inputRate;
 
                 return desc;
             }
@@ -261,18 +267,30 @@ namespace Mango::Driver::Vulkan {
         fragShaderStageInfo.module = fragShaderModule;
         fragShaderStageInfo.pName = "main";
 
-        std::array shaderStages = {vertShaderStageInfo, fragShaderStageInfo};
+        std::array shaderStages{vertShaderStageInfo, fragShaderStageInfo};
 
-        pipelineInfo.stageCount = shaderStages.size();
+        pipelineInfo.stageCount = static_cast<U32>(shaderStages.size());
         pipelineInfo.pStages = shaderStages.data();
 
-        std::vector<vk::VertexInputAttributeDescription> attributes =
-                Utils::VertexInputAttributeDesc(info.VertexBufferLayout.Elements);
-        vk::VertexInputBindingDescription binding = Utils::VertexInputBindingDesc(info.VertexBufferLayout);
+        auto attributes = Utils::VertexInputAttributeDesc(info.VBOLayout.Elements, 0, 0);
+
+        std::vector<vk::VertexInputBindingDescription> bindings;
+
+        bindings.emplace_back(Utils::VertexInputBindingDesc(info.VBOLayout, 0, vk::VertexInputRate::eVertex));
+
+        if (!info.InstanceVBOLayout.Elements.empty())
+        {
+            auto instanceAttributes =
+                    Utils::VertexInputAttributeDesc(info.InstanceVBOLayout.Elements, 1, static_cast<U32>(attributes.size()));
+
+            attributes.insert(attributes.end(), instanceAttributes.begin(), instanceAttributes.end());
+
+            bindings.emplace_back(Utils::VertexInputBindingDesc(info.InstanceVBOLayout, 1, vk::VertexInputRate::eInstance));
+        }
 
         vk::PipelineVertexInputStateCreateInfo vertexInput;
-        vertexInput.vertexBindingDescriptionCount = 1;
-        vertexInput.pVertexBindingDescriptions = &binding;
+        vertexInput.vertexBindingDescriptionCount = static_cast<U32>(bindings.size());
+        vertexInput.pVertexBindingDescriptions = bindings.data();
         vertexInput.vertexAttributeDescriptionCount = static_cast<U32>(attributes.size());
         vertexInput.pVertexAttributeDescriptions = attributes.data();
 

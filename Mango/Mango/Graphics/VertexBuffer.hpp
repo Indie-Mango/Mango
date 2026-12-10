@@ -20,13 +20,13 @@ namespace Mango {
         switch (e)
         {
             case ShaderDataType::Float:
-                return 1 * static_cast<USize>(4u);
+                return 1u * 4u;
             case ShaderDataType::Float2:
-                return 2 * static_cast<USize>(4);
+                return 2u * 4u;
             case ShaderDataType::Float3:
-                return 3 * static_cast<USize>(4);
+                return 3u * 4u;
             case ShaderDataType::Float4:
-                return 4 * static_cast<USize>(4u);
+                return 4u * 4u;
         }
 
         return 0;

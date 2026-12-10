@@ -81,7 +81,7 @@ namespace Mango::Driver::Vulkan {
 
             void DrawIndexed(U32 indexCount) const;
 
-            void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) const;
+            void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding) const;
             void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer) const;
             void SetPipeline(PipelineHandle pipeline) const;
 
@@ -133,7 +133,9 @@ namespace Mango::Driver::Vulkan {
             auto instanceRes =
                     builder.set_app_name("Mango")
                             .require_api_version(1, 4, 0)
+#ifdef MANGO_DEBUG
                             .request_validation_layers()
+#endif
                             .set_debug_callback([](VkDebugUtilsMessageSeverityFlagBitsEXT severity, VkDebugUtilsMessageTypeFlagsEXT,
                                                    const VkDebugUtilsMessengerCallbackDataEXT* data, void*) -> VkBool32 {
                                 // Filter out unwanted messages
@@ -434,10 +436,10 @@ namespace Mango::Driver::Vulkan {
 
         void VkRendererState::DrawIndexed(U32 indexCount) const { GraphicsCommandBuffer.Raw().drawIndexed(indexCount, 1, 0, 0, 0); }
 
-        void VkRendererState::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer) const
+        void VkRendererState::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding) const
         {
             vk::Buffer buffer = reinterpret_cast<VkVertexBuffer*>(vertexBuffer.Raw())->GetBuffer();
-            GraphicsCommandBuffer.Raw().bindVertexBuffers(0u, buffer, {0u});
+            GraphicsCommandBuffer.Raw().bindVertexBuffers(binding, buffer, {0u});
         }
 
         void VkRendererState::SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer) const
@@ -572,10 +574,10 @@ namespace Mango::Driver::Vulkan {
         s_VkState->DrawIndexed(indexCount);
     }
 
-    void VkRendererAPI::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer)
+    void VkRendererAPI::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding)
     {
         ASSERT(s_Rendering, "To set a vertex buffer, the renderer must be rendering");
-        s_VkState->SetVertexBuffer(vertexBuffer);
+        s_VkState->SetVertexBuffer(vertexBuffer, binding);
     }
 
     void VkRendererAPI::SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer)

@@ -40,10 +40,10 @@ namespace Mango {
 #endif
     }
 
-    void RendererAPI::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer)
+    void RendererAPI::SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding)
     {
 #if MANGO_USE_VULKAN
-        Driver::Vulkan::VkRendererAPI::SetVertexBuffer(vertexBuffer);
+        Driver::Vulkan::VkRendererAPI::SetVertexBuffer(vertexBuffer, binding);
 #endif
     }
 
