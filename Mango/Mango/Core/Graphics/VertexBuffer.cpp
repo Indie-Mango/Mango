@@ -1,0 +1,20 @@
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+
+module Mango.Core;
+#if MANGO_USE_VULKAN
+import Mango.Driver.Vulkan;
+#endif
+import std;
+import Mango.Renderer;
+
+namespace Mango {
+    Shared<VertexBuffer> VertexBuffer::Create(const VertexBufferLayout& layout, U32 vertexCount, const void* data)
+    {
+        MANGO_PROFILE_SCOPE()
+
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkVertexBuffer>::Create(layout, vertexCount, data);
+#endif
+    }
+} // namespace Mango

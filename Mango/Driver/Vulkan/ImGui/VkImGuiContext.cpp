@@ -1,14 +1,17 @@
-﻿#include "VkImGuiContext.hpp"
-
-#include "Driver/Vulkan/Pipeline/VkShaderCompiler.hpp"
-#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
-#include "Mango/Base/Window.hpp"
-#include "Mango/Core/Core.hpp"
-#include "Mango/Debug/Profile.hpp"
-
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <GLFW/glfw3.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_vulkan.h>
+#include <cassert>
 #include <imgui.h>
+#include <vulkan/vulkan.hpp>
+
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
+import Mango.External;
 
 namespace Mango::Driver::Vulkan {
     VkImGuiContext::VkImGuiContext(const Window* window)

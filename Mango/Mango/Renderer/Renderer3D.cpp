@@ -1,15 +1,12 @@
-﻿#include "Renderer3D.hpp"
+module;
+#include "Mango/Core/Macro/Macro.hpp"
 
-#include "Mango/Graphics/IndexBuffer.hpp"
-#include "Mango/Graphics/MaterialManager.hpp"
-#include "Mango/Graphics/Pipeline.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
-#include "Mango/Graphics/UniformBuffer.hpp"
-#include "Mango/Renderer/Light.hpp"
-#include "Mango/Resource/ResourceManager.hpp"
-#include "Mango/Scene/Camera3D.hpp"
-#include "Mango/Scene/Component.hpp"
-#include "Mango/Scene/Entity.hpp"
+module Mango.Renderer;
+import std;
+import Mango.Core;
+import Mango.Scene;
+import Mango.Main;
+import Mango.External;
 
 namespace Mango {
     namespace {
@@ -162,7 +159,8 @@ namespace Mango {
                 mc.ModelVBO = VertexBuffer::Create(ModelVBOLayout, 1, nullptr);
             }
 
-            glm::mat4 transform = scene.GetWorldTransform(e) * subMesh.Model; // TODO: Set MeshComponent entity transform to submesh.Model
+            glm::mat4 transform =
+                    scene.GetWorldTransform(e) * subMesh.Model; // TODO: Set MeshComponent entity transform to submesh.Model
             mc.ModelVBO->SetData(glm::value_ptr(transform));
 
             DrawMesh(mc);

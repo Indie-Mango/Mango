@@ -1,0 +1,16 @@
+module Mango.Core;
+#if MANGO_USE_VULKAN
+import Mango.Driver.Vulkan;
+#endif
+import std;
+
+namespace Mango {
+    Shared<Image> Image::Create(U32 width, U32 height, ImageFormat format, ImageType type, ImageUsage usage, const void* data)
+    {
+#if MANGO_USE_VULKAN
+        return Shared<Driver::Vulkan::VkImage>::Create(width, height, format, type, usage, data);
+#endif
+    }
+
+    Image::Image(U32 width, U32 height, ImageFormat format) : m_Width(width), m_Height(height), m_Format(format) {}
+} // namespace Mango

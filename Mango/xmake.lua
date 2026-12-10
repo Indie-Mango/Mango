@@ -1,16 +1,29 @@
-add_requires("tracy")
+set_languages("c++23")
 
-add_requires("vulkan-hpp")
-add_requires("vulkan-loader")
-add_requires("vk-bootstrap")
-add_requires("shaderc")
+if is_plat("windows") then
+    if is_mode("debug") then
+        set_runtimes("MDd")
+    else
+        set_runtimes("MD")
+    end
+end
 
-add_requires("glfw")
+set_policy("build.c++.modules", true)
+set_policy("build.c++.modules.std", true)
 
-add_requires("glm")
 
-add_requires("stb")
-add_requires("fastgltf")
+add_requires(
+    "tracy",
+    "vulkan-hpp",
+    "vulkan-loader",
+    "vk-bootstrap",
+    "shaderc",
+    "glfw",
+    "glm",
+    "stb",
+    "fastgltf",
+    "entt"
+)
 
 add_requires("imgui v1.92.9-docking", {
     configs = {
@@ -19,37 +32,54 @@ add_requires("imgui v1.92.9-docking", {
     }
 })
 
-add_requires("entt")
-
-target("Mango-Driver")
+target("Mango-Engine")
     set_kind("static")
+
+    add_files("Mango/**.cpp")
+    add_files("Mango/**.cppm", {public = true})
+    add_headerfiles("Mango/**.hpp", {install = false})
+
     add_files("Driver/Vulkan/**.cpp")
+    add_files("Driver/Vulkan/**.cppm", {public = true})
     add_headerfiles("Driver/Vulkan/**.hpp", {install = false})
+
     add_includedirs(".", {public = true})
 
-    add_packages("tracy", {public = true})
-    add_packages("vulkan-hpp", "vulkan-loader", "vk-bootstrap", "shaderc", {public = true})
-    add_defines("VULKAN_HPP_NO_EXCEPTIONS", {public = true})
-    add_defines("GLFW_INCLUDE_VULKAN", {public = true})
-    add_packages("glfw", {public = true})
-    add_packages("glm", {public = true})
-    add_packages("stb", {public = true})
-    add_packages("fastgltf", {public = true})
-    add_packages("imgui", {public = true})
-    add_packages("entt", {public = true})
+    add_packages(
+        "tracy",
+        "vulkan-hpp",
+        "vulkan-loader",
+        "vk-bootstrap",
+        "shaderc",
+        "glfw",
+        "glm",
+        "stb",
+        "fastgltf",
+        "imgui",
+        "entt",
+        {public = true}
+    )
+
+    add_defines(
+        "VULKAN_HPP_NO_EXCEPTIONS",
+        "GLFW_INCLUDE_VULKAN",
+        "GLM_ENABLE_EXPERIMENTAL",
+        "MANGO_USE_VULKAN=1",
+        "MANGO_TRACY_ENABLED=1",
+        {public = true}
+    )
 
     if is_mode("debug") then
         add_defines("MANGO_DEBUG", {public = true})
     end
+target_end()
 
-    add_defines("MANGO_USE_VULKAN=1", {public = true})
+target("Mango-Editor")
+    set_kind("binary")
 
-    add_defines("MANGO_TRACY_ENABLED=1", {public = true})
+    add_files("Editor/**.cpp")
+    add_files("Editor/**.cppm", {public = true})
+    add_headerfiles("Editor/**.hpp", {install = false})
 
-target("Mango-Engine")
-    set_kind("static")
-    add_files("Mango/**.cpp")
-    add_headerfiles("Mango/**.hpp", {install = false})
-    add_includedirs(".", {public = true})
-
-    add_deps("Mango-Driver")
+    add_deps("Mango-Engine", {public = true})
+target_end()

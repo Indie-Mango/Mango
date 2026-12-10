@@ -1,15 +1,17 @@
-﻿#include "VkShaderCompiler.hpp"
-
-#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
-#include "Mango/Core/Core.hpp"
-#include "Mango/Core/Filesystem.hpp"
-#include "Mango/Core/Logger.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/Renderer/Light.hpp"
-
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <cassert>
 #include <filesystem>
 #include <fstream>
+#include <shaderc/shaderc.h>
 #include <shaderc/shaderc.hpp>
+#include <vulkan/vulkan.hpp>
+
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
+import Mango.Renderer;
 
 namespace Mango::Driver::Vulkan {
     void VkShaderCompiler::Init(Path pipelineCachePath, Path outputDir)

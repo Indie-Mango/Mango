@@ -1,0 +1,79 @@
+export module Mango.Core:Graphics.VertexBuffer;
+import :Common;
+import :Memory.Smart;
+import std;
+
+export namespace Mango {
+
+    enum class ShaderDataType : U8
+    {
+        Float,
+        Float2,
+        Float3,
+        Float4,
+    };
+
+    inline USize ShaderDataTypeSize(ShaderDataType e)
+    {
+        switch (e)
+        {
+            case ShaderDataType::Float:
+                return 1u * 4u;
+            case ShaderDataType::Float2:
+                return 2u * 4u;
+            case ShaderDataType::Float3:
+                return 3u * 4u;
+            case ShaderDataType::Float4:
+                return 4u * 4u;
+        }
+
+        return 0;
+    }
+
+    struct VertexBufferLayout
+    {
+        VertexBufferLayout(const std::initializer_list<ShaderDataType>& elements) : Elements(elements)
+        {
+            Count = Elements.size();
+            for (auto element : Elements)
+                Stride += ShaderDataTypeSize(element);
+        }
+
+        USize Count = 0;
+        USize Stride = 0;
+        std::vector<ShaderDataType> Elements;
+    };
+
+    class VertexBuffer
+    {
+    public:
+        static Shared<VertexBuffer> Create(const VertexBufferLayout& layout, U32 vertexCount, const void* data);
+
+        virtual ~VertexBuffer() = default;
+
+        VertexBuffer(const VertexBuffer&) = delete;
+        VertexBuffer& operator=(const VertexBuffer&) = delete;
+
+        VertexBuffer(VertexBuffer&&) = delete;
+        VertexBuffer& operator=(VertexBuffer&&) = delete;
+
+        virtual void SetData(const void* data) = 0;
+
+        const VertexBufferLayout& GetVertexBufferLayout() const { return m_Layout; }
+
+        USize GetSize() const { return m_Size; }
+        U32 GetVertexCount() const { return m_VertexCount; }
+
+    protected:
+        VertexBuffer(const VertexBufferLayout& layout, U32 vertexCount) :
+            m_Layout(layout), m_Size(layout.Stride * vertexCount), m_VertexCount(vertexCount)
+        {
+        }
+
+    protected:
+        VertexBufferLayout m_Layout;
+
+        USize m_Size = 0;
+        U32 m_VertexCount = 0;
+    };
+} // namespace Mango

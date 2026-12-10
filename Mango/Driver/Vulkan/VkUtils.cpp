@@ -1,7 +1,12 @@
-﻿#include "VkUtils.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <cassert>
+#include <vulkan/vulkan.hpp>
 
-#include "Mango/Core/Core.hpp"
-#include "Mango/Core/Logger.hpp"
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
 
 namespace Mango {
     U32 VkUtils::FindMemoryTypeIdx(U32 filter, vk::MemoryPropertyFlags properties, vk::PhysicalDevice pd)

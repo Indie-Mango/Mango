@@ -1,10 +1,12 @@
-﻿#include "VkPipeline.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <cassert>
+#include <vulkan/vulkan.hpp>
 
-#include "Driver/Vulkan/Pipeline/VkShaderCompiler.hpp"
-#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
-#include "Mango/Core/Core.hpp"
-#include "Mango/Core/Filesystem.hpp"
-#include "Mango/Debug/Profile.hpp"
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
 
 namespace Mango::Driver::Vulkan {
     namespace {

@@ -1,25 +1,16 @@
-﻿#include "VkRendererAPI.hpp"
-
-#include "Driver/Vulkan/Graphics/VkImage.hpp"
-#include "Driver/Vulkan/Graphics/VkIndexBuffer.hpp"
-#include "Driver/Vulkan/Graphics/VkVertexBuffer.hpp"
-#include "Driver/Vulkan/Pipeline/VkPipeline.hpp"
-#include "Driver/Vulkan/Pipeline/VkShaderCompiler.hpp"
-#include "Driver/Vulkan/VkCommandBuffer.hpp"
-#include "Driver/Vulkan/VkSwapchain.hpp"
-#include "Driver/Vulkan/VkUtils.hpp"
-#include "Mango/Base/Event.hpp"
-#include "Mango/Base/Window.hpp"
-#include "Mango/Core/Core.hpp"
-#include "Mango/Core/Logger.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/Graphics/Image.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
-#include "Mango/Main/Engine.hpp"
-
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
 #include <GLFW/glfw3.h>
 #include <VkBootstrap.h>
+#include <cassert>
+#include <vector>
 #include <vulkan/vulkan.hpp>
+
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
+import Mango.Main;
 
 namespace Mango::Driver::Vulkan {
     namespace {

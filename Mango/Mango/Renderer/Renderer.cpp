@@ -1,14 +1,11 @@
-﻿#include "Renderer.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
 
-#include "Mango/Base/Event.hpp"
-#include "Mango/Base/Window.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/Graphics/MaterialManager.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
-#include "Mango/Main/Engine.hpp"
-#include "Mango/Memory/Arena.hpp"
-#include "Mango/Renderer/RendererAPI.hpp"
-#include "Renderer3D.hpp"
+module Mango.Renderer;
+import std;
+import Mango.Core;
+import Mango.Scene;
+import Mango.Main;
 
 namespace Mango {
     namespace {

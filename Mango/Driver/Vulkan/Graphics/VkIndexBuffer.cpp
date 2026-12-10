@@ -1,9 +1,12 @@
-﻿#include "VkIndexBuffer.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <cassert>
+#include <vulkan/vulkan.hpp>
 
-#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
-#include "Driver/Vulkan/VkUtils.hpp"
-#include "Mango/Core/Core.hpp"
-#include "Mango/Debug/Profile.hpp"
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
 
 namespace Mango::Driver::Vulkan {
     VkIndexBuffer::VkIndexBuffer(const std::vector<U32>& indices) : IndexBuffer(indices)

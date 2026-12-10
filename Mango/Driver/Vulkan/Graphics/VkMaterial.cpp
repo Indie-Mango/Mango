@@ -1,10 +1,13 @@
-﻿#include "VkMaterial.hpp"
-#include "Driver/Vulkan/Graphics/VkUniformBuffer.hpp"
-#include "Driver/Vulkan/Pipeline/VkPipeline.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
+#include "Mango/Core/Macro/Macro.hpp"
+#include <cassert>
+#include <vulkan/vulkan.hpp>
 
-#include "Driver/Vulkan/Graphics/VkImage.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/Graphics/PipelineManager.hpp"
+module Mango.Driver.Vulkan;
+import std;
+import Mango.Core;
+import Mango.Renderer;
 
 namespace Mango::Driver::Vulkan {
     VkMaterial::VkMaterial(PipelineHandle pipeline) : m_Pipeline(pipeline)

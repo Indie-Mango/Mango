@@ -1,7 +1,11 @@
-#include "Main.hpp"
-#include "Mango/Common/CommonTypes.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/Memory/Arena.hpp"
+module;
+#include <cstdlib>
+
+module Mango.Main;
+import std;
+import Mango.Core;
+import Mango.External;
+import Mango.Renderer;
 
 namespace Mango {
     int Main::Run(int argc, char** argv, Engine::AppCreateFunc appCreateFn)

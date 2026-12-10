@@ -1,8 +1,11 @@
-﻿#include "RendererAPI.hpp"
-
+module Mango.Renderer;
 #if MANGO_USE_VULKAN
-#include "Driver/Vulkan/Renderer/VkRendererAPI.hpp"
+import Mango.Driver.Vulkan;
 #endif
+import std;
+import Mango.Core;
+import Mango.Scene;
+import Mango.Main;
 
 namespace Mango {
     void RendererAPI::Init(Window* window)

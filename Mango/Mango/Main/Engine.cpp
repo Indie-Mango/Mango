@@ -1,12 +1,11 @@
-#include "Engine.hpp"
-#include "Application.hpp"
-#include "Mango/Base/TimeStep.hpp"
-#include "Mango/Core/Filesystem.hpp"
-#include "Mango/Debug/Profile.hpp"
-#include "Mango/ImGui/ImGuiContext.hpp"
-#include "Mango/Renderer/Renderer.hpp"
+module;
+#include "Mango/Core/Debug/Profile.hpp"
 
-#include <filesystem>
+module Mango.Main;
+import std;
+import Mango.Core;
+import Mango.External;
+import Mango.Renderer;
 
 namespace Mango {
     namespace {

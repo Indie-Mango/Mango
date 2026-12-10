@@ -1,8 +1,9 @@
-﻿#include "Scene.hpp"
+module;
 
-#include "Component.hpp"
-#include "Mango/Core/Random.hpp"
-#include "Mango/Scene/Entity.hpp"
+module Mango.Scene;
+import std;
+import Mango.Core;
+import Mango.External;
 
 namespace Mango {
     Entity Scene::CreateEntity(std::string name, UUID id)
