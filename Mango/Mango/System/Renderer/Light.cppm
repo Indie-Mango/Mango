@@ -1,4 +1,4 @@
-export module Mango.Renderer:Light;
+export module Mango.System:Renderer.Light;
 import Mango.Core;
 import std;
 

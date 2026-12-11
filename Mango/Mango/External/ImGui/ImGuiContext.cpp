@@ -9,7 +9,7 @@ import Mango.Driver.Vulkan;
 #endif
 import std;
 import Mango.Core;
-import Mango.Renderer;
+import Mango.System;
 
 namespace Mango {
     namespace {

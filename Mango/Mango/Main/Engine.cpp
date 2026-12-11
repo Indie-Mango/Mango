@@ -5,7 +5,7 @@ module Mango.Main;
 import std;
 import Mango.Core;
 import Mango.External;
-import Mango.Renderer;
+import Mango.System;
 
 namespace Mango {
     namespace {

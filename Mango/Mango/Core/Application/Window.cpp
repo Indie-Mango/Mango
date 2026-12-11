@@ -46,6 +46,16 @@ namespace Mango {
         glfwGetCursorPos(m_Window, &pos.x, &pos.y);
         return pos;
     }
+    
+    void Window::SetMouseMode(MouseMode mode) const
+    {
+        glfwSetInputMode(m_Window, GLFW_CURSOR, mode == MouseMode::Normal ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+    }
+    
+    MouseMode Window::GetMouseMode() const
+    {
+        return glfwGetInputMode(m_Window, GLFW_CURSOR) == GLFW_CURSOR_NORMAL ? MouseMode::Normal : MouseMode::Disabled;
+    }
 
     void Window::SetTitle(const std::string& title)
     {

@@ -1,6 +1,7 @@
 export module Mango.Scene:Camera3D;
 import Mango.Core;
 import std;
+#include "Mango/Core/Macro/Macro.hpp"
 
 export namespace Mango {
     struct Camera3D
@@ -23,7 +24,11 @@ export namespace Mango {
 
         glm::vec3 GetRightDirection() const { return glm::normalize(glm::cross(FrontDirection, UpDirection)); }
 
-        void Resize(F32 width, F32 height) { Aspect = width / height; }
+        void Resize(F32 width, F32 height)
+        {
+            ASSERT(width != 0 && height != 0, "Width or height can not be zero");
+            Aspect = width / height;
+        }
 
         const glm::mat4& GetViewMatrix() const { return m_ViewMatrix; }
         const glm::mat4& GetProjectionMatrix() const { return m_ProjectionMatrix; }

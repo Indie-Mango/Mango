@@ -6,7 +6,7 @@ module Mango.Core;
 import Mango.Driver.Vulkan;
 #endif
 import std;
-import Mango.Renderer;
+import Mango.System;
 
 namespace Mango {
     Shared<VertexBuffer> VertexBuffer::Create(const VertexBufferLayout& layout, U32 vertexCount, const void* data)

@@ -97,10 +97,10 @@ namespace Mango::Editor {
 
             ImGui::PopID();
 
-            float windowRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+            F32 windowRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
 
-            float itemRight = ImGui::GetItemRectMax().x;
-            float spacing = ImGui::GetStyle().ItemSpacing.x;
+            F32 itemRight = ImGui::GetItemRectMax().x;
+            F32 spacing = ImGui::GetStyle().ItemSpacing.x;
 
             if (windowRight - itemRight - spacing >= 100.0f)
                 ImGui::SameLine();

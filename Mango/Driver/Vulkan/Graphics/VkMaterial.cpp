@@ -5,9 +5,10 @@ module;
 #include <vulkan/vulkan.hpp>
 
 module Mango.Driver.Vulkan;
-import std;
 import Mango.Core;
-import Mango.Renderer;
+import Mango.System;
+
+import std;
 
 namespace Mango::Driver::Vulkan {
     VkMaterial::VkMaterial(PipelineHandle pipeline) : m_Pipeline(pipeline)

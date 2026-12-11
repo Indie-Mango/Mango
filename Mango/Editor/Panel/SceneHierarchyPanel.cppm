@@ -19,7 +19,7 @@ export namespace Mango::Editor {
         SceneHierarchyPanel(SceneHierarchyPanel&& other) = delete;
         SceneHierarchyPanel& operator=(SceneHierarchyPanel&& other) = delete;
 
-        void Update() override;
+        void Update(F32 ts) override;
         void Render() override {}
         void ImGuiRender() override;
 

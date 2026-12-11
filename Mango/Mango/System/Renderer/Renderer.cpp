@@ -1,11 +1,12 @@
 module;
 #include "Mango/Core/Debug/Profile.hpp"
 
-module Mango.Renderer;
-import std;
+module Mango.System;
 import Mango.Core;
 import Mango.Scene;
 import Mango.Main;
+
+import std;
 
 namespace Mango {
     namespace {

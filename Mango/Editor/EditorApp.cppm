@@ -13,56 +13,14 @@ export namespace Mango::Editor {
 
         void Update(F32 ts) override
         {
-            if (!m_Launcher)
-            {
-                float camSpeed = 5.0f * ts;
-
-                Window* w = Engine::GetWindow();
-
-                glm::vec2 mousePos = w->GetMousePos();
-                glm::vec2 delta = mousePos - m_LastMousePos;
-
-                m_LastMousePos = mousePos;
-
-                if (w->IsMouseButtonPressed(Mouse::RIGHT))
-                {
-                    constexpr float sensitivity = 0.1f;
-
-                    m_CameraRotation.x += delta.x * sensitivity;
-                    m_CameraRotation.y -= delta.y * sensitivity;
-                    m_CameraRotation.y = glm::clamp(m_CameraRotation.y, -89.0f, 89.0f);
-
-                    float yaw = glm::radians(m_CameraRotation.x);
-                    float pitch = glm::radians(m_CameraRotation.y);
-
-                    m_EditorCamera.FrontDirection =
-                            glm::normalize(glm::vec3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)));
-
-                    if (w->IsKeyPressed(Key::W))
-                        m_EditorCamera.Position += camSpeed * m_EditorCamera.FrontDirection;
-                    if (w->IsKeyPressed(Key::S))
-                        m_EditorCamera.Position -= camSpeed * m_EditorCamera.FrontDirection;
-                    if (w->IsKeyPressed(Key::D))
-                        m_EditorCamera.Position += camSpeed * m_EditorCamera.GetRightDirection();
-                    if (w->IsKeyPressed(Key::A))
-                        m_EditorCamera.Position -= camSpeed * m_EditorCamera.GetRightDirection();
-                }
-
-                m_LastMousePos = w->GetMousePos();
-            }
-
             for (auto& p : m_Panels)
-                p->Update();
+                p->Update(ts);
         }
 
         void Render(F32 ts) override
         {
-            m_EditorCamera.Resize(Engine::GetWindow()->GetWidth(), Engine::GetWindow()->GetHeight());
-
             for (auto& p : m_Panels)
                 p->Render();
-
-            Renderer3D::DrawScene(m_Scene, m_EditorCamera);
         }
 
         void ImGuiRender(F32 ts) override

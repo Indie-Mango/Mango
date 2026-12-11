@@ -2,10 +2,11 @@ module;
 #include <cstdlib>
 
 module Mango.Main;
-import std;
 import Mango.Core;
 import Mango.External;
-import Mango.Renderer;
+import Mango.System;
+
+import std;
 
 namespace Mango {
     int Main::Run(int argc, char** argv, Engine::AppCreateFunc appCreateFn)

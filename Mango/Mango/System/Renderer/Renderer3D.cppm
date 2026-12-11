@@ -1,7 +1,6 @@
-export module Mango.Renderer:Renderer3D;
+export module Mango.System:Renderer.Renderer3D;
 import Mango.Core;
 import Mango.Scene;
-import :Renderer;
 import std;
 
 export namespace Mango {

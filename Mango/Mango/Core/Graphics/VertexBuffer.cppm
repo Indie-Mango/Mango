@@ -1,6 +1,7 @@
 export module Mango.Core:Graphics.VertexBuffer;
 import :Common;
 import :Memory.Smart;
+
 import std;
 
 export namespace Mango {

@@ -1,20 +1,20 @@
-export module Mango.Renderer:Renderer;
+export module Mango.System:Renderer.RendererAPI;
 import Mango.Core;
 import std;
 
 export namespace Mango {
 
-    class Renderer
+    class RendererAPI
     {
     public:
-        Renderer() = delete;
-        ~Renderer() = default;
+        RendererAPI() = delete;
+        ~RendererAPI() = default;
 
-        Renderer(const Renderer&) = delete;
-        Renderer& operator=(const Renderer&) = delete;
+        RendererAPI(const RendererAPI&) = delete;
+        RendererAPI& operator=(const RendererAPI&) = delete;
 
-        Renderer(Renderer&&) = delete;
-        Renderer& operator=(Renderer&&) = delete;
+        RendererAPI(RendererAPI&&) = delete;
+        RendererAPI& operator=(RendererAPI&&) = delete;
 
         static void Init(Window* window);
         static void Shutdown();
@@ -26,7 +26,7 @@ export namespace Mango {
 
         static void SetVertexBuffer(const Shared<VertexBuffer>& vertexBuffer, U32 binding);
         static void SetIndexBuffer(const Shared<IndexBuffer>& indexBuffer);
-        static void SetPipeline(PipelineHandle pipeline);
+        static void SetPipeline(U64 pipeline);
 
         static void WaitIdle();
 

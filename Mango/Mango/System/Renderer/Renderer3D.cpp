@@ -1,12 +1,13 @@
 module;
 #include "Mango/Core/Macro/Macro.hpp"
 
-module Mango.Renderer;
-import std;
+module Mango.System;
 import Mango.Core;
 import Mango.Scene;
 import Mango.Main;
 import Mango.External;
+
+import std;
 
 namespace Mango {
     namespace {

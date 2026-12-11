@@ -1,8 +1,10 @@
-module Mango.Renderer;
+module Mango.System;
+
 #if MANGO_USE_VULKAN
 import Mango.Driver.Vulkan;
 #endif
 import std;
+
 import Mango.Core;
 import Mango.Scene;
 import Mango.Main;

@@ -9,9 +9,10 @@ module;
 #include <vulkan/vulkan.hpp>
 
 module Mango.Driver.Vulkan;
-import std;
 import Mango.Core;
-import Mango.Renderer;
+import Mango.System;
+
+import std;
 
 namespace Mango::Driver::Vulkan {
     void VkShaderCompiler::Init(Path pipelineCachePath, Path outputDir)

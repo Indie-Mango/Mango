@@ -8,7 +8,7 @@ namespace Mango::Editor {
 
     SceneHierarchyPanel::~SceneHierarchyPanel() = default;
 
-    void SceneHierarchyPanel::Update()
+    void SceneHierarchyPanel::Update(F32 ts)
     {
         if (m_PendingParent != entt::null && m_PendingChild != entt::null)
             Entity{m_PendingChild, &m_App->GetScene()}.SetParent(Entity{m_PendingParent, &m_App->GetScene()});

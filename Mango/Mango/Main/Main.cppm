@@ -1,5 +1,6 @@
-export module Mango.Main:Main;
-import :Engine;
+export module Mango.Main;
+export import :Application;
+export import :Engine;
 import std;
 
 export namespace Mango {

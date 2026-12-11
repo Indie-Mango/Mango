@@ -1,5 +1,7 @@
 ﻿export module Mango.Editor:Panel;
 
+import Mango;
+
 export namespace Mango::Editor {
     class EditorApp;
 
@@ -15,7 +17,7 @@ export namespace Mango::Editor {
         Panel(Panel&& other) = delete;
         Panel& operator=(Panel&& other) = delete;
 
-        virtual void Update() = 0;
+        virtual void Update(F32 ts) = 0;
         virtual void Render() = 0;
         virtual void ImGuiRender() = 0;
 

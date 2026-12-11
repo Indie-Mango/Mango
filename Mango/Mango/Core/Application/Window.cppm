@@ -14,6 +14,12 @@ export namespace Mango {
         U32 Width = 1280, Height = 720;
     };
 
+    enum class MouseMode : U8
+    {
+        Normal,
+        Disabled
+    };
+
     class Window
     {
     public:
@@ -30,11 +36,16 @@ export namespace Mango {
         bool IsMouseButtonPressed(Mouse::Button button) const;
         glm::vec2 GetMousePos() const;
 
+        void SetMouseMode(MouseMode mode) const;
+
+        MouseMode GetMouseMode() const;
+
         const std::string& GetTitle() { return m_Data.Title; }
         void SetTitle(const std::string& title);
 
         U32 GetWidth() const { return m_Data.Width; }
         U32 GetHeight() const { return m_Data.Height; }
+        glm::vec2 GetSize() const { return {m_Data.Width, m_Data.Height}; }
 
         void SetWidth(U32 width);
         void SetHeight(U32 height);
