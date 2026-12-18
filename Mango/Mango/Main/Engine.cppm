@@ -47,6 +47,8 @@ export namespace Mango {
         Window* m_Window = nullptr;
         ImGuiContext* m_ImGuiContext = nullptr;
 
+        F32 m_FixedTimeStep = 1.0f / 60.0f;
+
         friend class Main;
         friend class Arena;
     };

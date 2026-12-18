@@ -28,6 +28,7 @@ export namespace Mango::Editor {
         AssetPanel& operator=(AssetPanel&& other) = delete;
 
         void Update(F32 ts) override {}
+        void FixedUpdate(F32 ts) override {}
         void Render() override {}
         void ImGuiRender() override;
 

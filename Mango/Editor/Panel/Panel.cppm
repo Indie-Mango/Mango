@@ -18,10 +18,11 @@ export namespace Mango::Editor {
         Panel& operator=(Panel&& other) = delete;
 
         virtual void Update(F32 ts) = 0;
+        virtual void FixedUpdate(F32 ts) = 0;
         virtual void Render() = 0;
         virtual void ImGuiRender() = 0;
 
     protected:
         EditorApp* m_App = nullptr;
     };
-} // namespace Mango::Pit
+} // namespace Mango::Editor

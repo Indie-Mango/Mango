@@ -16,6 +16,11 @@ export namespace Mango::Editor {
             for (auto& p : m_Panels)
                 p->Update(ts);
         }
+        
+        void FixedUpdate(F32 ts) override
+        {
+            
+        }
 
         void Render(F32 ts) override
         {
@@ -52,6 +57,7 @@ export namespace Mango::Editor {
 
     private:
         void OpenPanels();
+
 
     private:
         Launcher* m_Launcher;

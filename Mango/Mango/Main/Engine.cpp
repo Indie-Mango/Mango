@@ -64,16 +64,25 @@ namespace Mango {
     void Engine::RunImpl()
     {
         TimeStep ts;
+        F32 accumulatedTime = 0.0f;
 
         while (m_App->IsRunning())
         {
             MANGO_PROFILE_SCOPE_NAMED("Frame")
 
             ts.Update();
+            accumulatedTime += ts.Time;
 
             {
                 MANGO_PROFILE_SCOPE_NAMED("Update")
                 m_App->Update(ts.Time);
+            }
+
+            while (accumulatedTime - m_FixedTimeStep >= m_FixedTimeStep)
+            {
+                MANGO_PROFILE_SCOPE_NAMED("Fixed Update")
+                m_App->FixedUpdate(m_FixedTimeStep);
+                accumulatedTime -= m_FixedTimeStep;
             }
 
             {

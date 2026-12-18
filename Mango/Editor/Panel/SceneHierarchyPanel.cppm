@@ -20,6 +20,7 @@ export namespace Mango::Editor {
         SceneHierarchyPanel& operator=(SceneHierarchyPanel&& other) = delete;
 
         void Update(F32 ts) override;
+        void FixedUpdate(F32 ts) override {}
         void Render() override {}
         void ImGuiRender() override;
 
@@ -32,4 +33,4 @@ export namespace Mango::Editor {
         entt::entity m_PendingParent = entt::null;
         entt::entity m_PendingChild = entt::null;
     };
-} // namespace Mango::Pit
+} // namespace Mango::Editor
