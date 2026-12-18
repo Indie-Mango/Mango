@@ -59,8 +59,8 @@ export namespace Mango::Editor {
 
         Scene m_Scene;
         Camera3D m_EditorCamera;
-        glm::vec2 m_CameraRotation;
-        glm::vec2 m_LastMousePos;
+        Math::Vec2 m_CameraRotation;
+        Math::Vec2 m_LastMousePos;
 
         Path m_ProjectPath;
 

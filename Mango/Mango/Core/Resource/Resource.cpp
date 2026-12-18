@@ -98,7 +98,7 @@ namespace Mango {
             const fastgltf::Mesh& mesh = asset.meshes[*node.meshIndex];
             auto matrix = fastgltf::getTransformMatrix(node);
 
-            glm::mat4 model{1.0f};
+            Math::Mat4 model{1.0f};
 
             for (int col = 0; col < 4; col++)
                 for (int row = 0; row < 4; row++)
@@ -122,7 +122,7 @@ namespace Mango {
                 // Positions
                 fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
                         asset, positionAccessor, [&](fastgltf::math::fvec3 value, USize index) {
-                            vertices[index].Position = {value.x(), value.y(), value.z()};
+                            vertices[index].Position = Math::Vec3{value.x(), value.y(), value.z()};
                         });
 
                 // Normals
@@ -132,7 +132,7 @@ namespace Mango {
 
                     fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec3>(
                             asset, accessor, [&](fastgltf::math::fvec3 value, USize index) {
-                                vertices[index].Normal = {value.x(), value.y(), value.z()};
+                                vertices[index].Normal = Math::Vec3{value.x(), value.y(), value.z()};
                             });
                 }
 
@@ -142,8 +142,9 @@ namespace Mango {
                     const auto& accessor = asset.accessors[attribute->accessorIndex];
 
                     fastgltf::iterateAccessorWithIndex<fastgltf::math::fvec2>(
-                            asset, accessor,
-                            [&](fastgltf::math::fvec2 value, USize index) { vertices[index].TexCoord = {value.x(), value.y()}; });
+                            asset, accessor, [&](fastgltf::math::fvec2 value, USize index) {
+                                vertices[index].TexCoord = Math::Vec2{value.x(), value.y()};
+                            });
                 }
 
                 // Indices
@@ -158,7 +159,7 @@ namespace Mango {
                 {
                     indices.reserve(vertices.size());
 
-                    for (USize i = 0; i < vertices.size(); ++i)
+                    for (USize i = 0; i < vertices.size(); i++)
                     {
                         indices.push_back(static_cast<U32>(i));
                     }
@@ -193,8 +194,8 @@ namespace Mango {
     {
         struct alignas(16) PBRMaterialData
         {
-            glm::vec4 BaseColorFactor{1.0f, 1.0f, 1.0f, 1.0f};
-            glm::vec4 EmissiveFactor{0.0f, 0.0f, 0.0f, 0.0f};
+            Math::Vec4 BaseColorFactor{1.0f, 1.0f, 1.0f, 1.0f};
+            Math::Vec4 EmissiveFactor{0.0f, 0.0f, 0.0f, 0.0f};
 
             F32 MetallicFactor = 1.0f;
             F32 RoughnessFactor = 1.0f;
@@ -220,11 +221,11 @@ namespace Mango {
 
         PBRMaterialData data;
 
-        data.BaseColorFactor = {static_cast<F32>(pbr.baseColorFactor[0]), static_cast<F32>(pbr.baseColorFactor[1]),
-                                static_cast<F32>(pbr.baseColorFactor[2]), static_cast<F32>(pbr.baseColorFactor[3])};
+        data.BaseColorFactor = Math::Vec4{static_cast<F32>(pbr.baseColorFactor[0]), static_cast<F32>(pbr.baseColorFactor[1]),
+                                          static_cast<F32>(pbr.baseColorFactor[2]), static_cast<F32>(pbr.baseColorFactor[3])};
 
-        data.EmissiveFactor = {static_cast<F32>(src.emissiveFactor[0]), static_cast<F32>(src.emissiveFactor[1]),
-                               static_cast<F32>(src.emissiveFactor[2]), 0.0f};
+        data.EmissiveFactor = Math::Vec4{static_cast<F32>(src.emissiveFactor[0]), static_cast<F32>(src.emissiveFactor[1]),
+                                         static_cast<F32>(src.emissiveFactor[2]), 0.0f};
 
         data.MetallicFactor = static_cast<F32>(pbr.metallicFactor);
 

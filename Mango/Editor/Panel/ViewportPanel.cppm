@@ -30,7 +30,7 @@ export namespace Mango::Editor {
 
         void Render() override
         {
-            m_EditorCamera.Resize(m_ViewportSize.x, m_ViewportSize.y);
+            m_EditorCamera.Resize(m_ViewportSize.X, m_ViewportSize.Y);
             Renderer3D::DrawScene(m_App->GetScene(), m_EditorCamera);
         }
 
@@ -39,7 +39,7 @@ export namespace Mango::Editor {
             Shared<Image>& targetImage = Renderer::GetTargetImage();
 
             ImGui::Begin("Viewport", nullptr, ImGuiWindowFlags_NoDecoration);
-            m_ViewportSize = {ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y};
+            m_ViewportSize = Math::Vec2{ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y};
 
             ImGui::Image(ImTextureRef{targetImage->GetImGuiTextureID()}, ImGui::GetContentRegionAvail());
 
@@ -48,7 +48,7 @@ export namespace Mango::Editor {
                 if (ImGui::IsKeyPressed(ImGuiKey_MouseRight))
                     Engine::GetWindow()->SetMouseMode(MouseMode::Disabled);
             }
-            
+
             if (ImGui::IsKeyPressed(ImGuiKey_Escape))
                 Engine::GetWindow()->SetMouseMode(MouseMode::Normal);
 
@@ -57,9 +57,9 @@ export namespace Mango::Editor {
 
     private:
         Camera3D m_EditorCamera;
-        glm::vec2 m_CameraRotation{};
-        glm::vec2 m_LastMousePos{};
+        Math::Vec2 m_CameraRotation;
+        Math::Vec2 m_LastMousePos;
 
-        glm::vec2 m_ViewportSize{};
+        Math::Vec2 m_ViewportSize;
     };
 } // namespace Mango::Editor

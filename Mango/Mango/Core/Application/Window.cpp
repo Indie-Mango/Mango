@@ -40,18 +40,18 @@ namespace Mango {
 
     bool Window::IsMouseButtonPressed(Mouse::Button button) const { return glfwGetMouseButton(m_Window, button); }
 
-    glm::vec2 Window::GetMousePos() const
+    Math::Vec2 Window::GetMousePos() const
     {
-        glm::dvec2 pos;
-        glfwGetCursorPos(m_Window, &pos.x, &pos.y);
-        return pos;
+        Math::Vec<F64, 2> pos;
+        glfwGetCursorPos(m_Window, &pos.X, &pos.Y);
+        return Math::Vec2{static_cast<F32>(pos.X), static_cast<F32>(pos.Y)};
     }
-    
+
     void Window::SetMouseMode(MouseMode mode) const
     {
         glfwSetInputMode(m_Window, GLFW_CURSOR, mode == MouseMode::Normal ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
     }
-    
+
     MouseMode Window::GetMouseMode() const
     {
         return glfwGetInputMode(m_Window, GLFW_CURSOR) == GLFW_CURSOR_NORMAL ? MouseMode::Normal : MouseMode::Disabled;

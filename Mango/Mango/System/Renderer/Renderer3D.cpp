@@ -123,14 +123,15 @@ namespace Mango {
     {
         camera.Update();
 
-        CameraData cameraData{
-                .View = camera.GetViewMatrix(), .Projection = camera.GetProjectionMatrix(), .CameraPosition = {camera.Position, 0.0f}};
+        CameraData cameraData{.View = camera.GetViewMatrix(),
+                              .Projection = camera.GetProjectionMatrix(),
+                              .CameraPosition = Math::Vec4{camera.Position.X, camera.Position.Y, camera.Position.Z, 0.0f}};
         s_CameraUniformBuffer->Write(&cameraData, sizeof(CameraData));
 
         auto lightComponents = scene.View<LightComponent>();
 
         LightData lightData;
-        lightData.LightCount.x = static_cast<int>(lightComponents.size());
+        lightData.LightCount.X = static_cast<int>(lightComponents.size());
 
         U32 lightIdx = 0;
         for (auto& e : scene.View<LightComponent>())
@@ -160,9 +161,9 @@ namespace Mango {
                 mc.ModelVBO = VertexBuffer::Create(ModelVBOLayout, 1, nullptr);
             }
 
-            glm::mat4 transform =
+            Math::Mat4 transform =
                     scene.GetWorldTransform(e) * subMesh.Model; // TODO: Set MeshComponent entity transform to submesh.Model
-            mc.ModelVBO->SetData(glm::value_ptr(transform));
+            mc.ModelVBO->SetData(Math::ValuePtr(transform));
 
             DrawMesh(mc);
         }

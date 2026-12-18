@@ -14,10 +14,10 @@ namespace Mango::Editor {
         Entity b = m_Scene.CreateEntity("b");
         b.SetParent(a);
 
-        m_CameraRotation.x = glm::degrees(atan2(m_EditorCamera.FrontDirection.z, m_EditorCamera.FrontDirection.x));
-        m_CameraRotation.y = glm::degrees(asin(glm::clamp(m_EditorCamera.FrontDirection.y, -1.0f, 1.0f)));
+        m_CameraRotation.X = Math::Degrees(Math::Atan2(m_EditorCamera.FrontDirection.Z, m_EditorCamera.FrontDirection.X));
+        m_CameraRotation.Y = Math::Degrees(Math::Asin(Math::Clamp(m_EditorCamera.FrontDirection.Y, -1.0f, 1.0f)));
     }
-    
+
     void EditorApp::OpenPanels()
     {
         m_Panels.push_back(Unique<ViewportPanel>::Create(this));

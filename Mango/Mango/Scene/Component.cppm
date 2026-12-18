@@ -1,4 +1,3 @@
-module;
 export module Mango.Scene:Component;
 import Mango.Core;
 import Mango.External;
@@ -9,7 +8,7 @@ export namespace Mango {
     {
         std::string Name;
         UUID UUID = 0;
-        
+
         bool Enabled = true;
     };
 
@@ -21,13 +20,13 @@ export namespace Mango {
 
     struct TransformComponent
     {
-        glm::vec3 Position{0.0f};
-        glm::vec3 Rotation{0.0f};
-        glm::vec3 Scale{1.0f};
+        Math::Vec3 Position{0.0f};
+        Math::Vec3 Rotation{0.0f};
+        Math::Vec3 Scale{1.0f};
 
-        glm::mat4 GetTransform() const
+        Math::Mat4 GetTransform() const
         {
-            return glm::translate(glm::mat4(1.0f), Position) * glm::toMat4(glm::quat(Rotation)) * glm::scale(glm::mat4(1.0f), Scale);
+            return Math::Translate(Position) * Math::ToMat4(Math::FromEuler(Rotation)) * Math::Scale(Scale);
         }
     };
 } // namespace Mango

@@ -8,19 +8,19 @@ namespace Mango::Editor {
         {
             F32 camSpeed = 5.0f * ts;
 
-            glm::vec2 mousePos = window->GetMousePos();
-            glm::vec2 delta = mousePos - m_LastMousePos;
+            Math::Vec2 mousePos = window->GetMousePos();
+            Math::Vec2 delta = mousePos - m_LastMousePos;
 
             constexpr F32 sensitivity = 0.1f;
 
-            m_CameraRotation.x += delta.x * sensitivity;
-            m_CameraRotation.y -= delta.y * sensitivity;
-            m_CameraRotation.y = glm::clamp(m_CameraRotation.y, -89.0f, 89.0f);
+            m_CameraRotation.X += delta.X * sensitivity;
+            m_CameraRotation.Y -= delta.Y * sensitivity;
+            m_CameraRotation.Y = Math::Clamp(m_CameraRotation.Y, -89.0f, 89.0f);
 
-            F32 yaw = glm::radians(m_CameraRotation.x);
-            F32 pitch = glm::radians(m_CameraRotation.y);
+            F32 yaw = Math::Radians(m_CameraRotation.X);
+            F32 pitch = Math::Radians(m_CameraRotation.Y);
 
-            m_EditorCamera.FrontDirection = glm::normalize(glm::vec3(cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)));
+            m_EditorCamera.FrontDirection = Math::Normalize(Math::Vec3{cos(yaw) * cos(pitch), sin(pitch), sin(yaw) * cos(pitch)});
 
             if (window->IsKeyPressed(Key::W))
                 m_EditorCamera.Position += camSpeed * m_EditorCamera.FrontDirection;

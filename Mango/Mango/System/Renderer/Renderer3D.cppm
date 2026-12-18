@@ -9,7 +9,7 @@ export namespace Mango {
         ResourceHandle Resource = 0;
         U32 SubMeshIdx = 0;
         MaterialHandle Material = 0;
-        
+
         Shared<VertexBuffer> ModelVBO;
     };
 
@@ -38,8 +38,8 @@ export namespace Mango {
 
     struct alignas(16) CameraData
     {
-        glm::mat4 View{1.0f};
-        glm::mat4 Projection{1.0f};
-        glm::vec4 CameraPosition{};
+        Math::Mat4 View{1.0f};
+        Math::Mat4 Projection{1.0f};
+        Math::Vec4 CameraPosition;
     };
 } // namespace Mango

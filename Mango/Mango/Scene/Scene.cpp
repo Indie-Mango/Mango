@@ -47,19 +47,19 @@ namespace Mango {
 
     bool Scene::IsValidEntity(const Entity& entity) const { return m_Registry.valid(entity.m_Entity); }
 
-    glm::mat4 Scene::GetWorldTransform(entt::entity entity)
+    Math::Mat4 Scene::GetWorldTransform(entt::entity entity)
     {
         entt::entity parent = m_Registry.get<RelationshipComponent>(entity).Parent;
 
         if (!m_Registry.any_of<TransformComponent>(entity))
         {
             if (parent == entt::null)
-                return glm::mat4{1.0f};
+                return Math::Mat4{1.0f};
 
             return GetWorldTransform(parent);
         }
 
-        glm::mat4 local = m_Registry.get<TransformComponent>(entity).GetTransform();
+        Math::Mat4 local = m_Registry.get<TransformComponent>(entity).GetTransform();
 
         if (parent == entt::null)
             return local;

@@ -12,14 +12,14 @@ export namespace Mango {
             Spot = 3
         };
 
-        glm::vec4 Position{}; // TODO: Use transform component, so scene->GetWorldTransform works
-        glm::vec4 Direction{};
-        glm::vec4 Color{1.0f};
+        Math::Vec4 Position; // TODO: Use transform component, so scene->GetWorldTransform works
+        Math::Vec4 Direction;
+        Math::Vec4 Color{1.0f};
         F32 Strength = 10.0f;
         F32 Range = 20.0f;
-        F32 InnerCos = glm::cos(glm::radians(12.5f));
-        F32 OuterCos = glm::cos(glm::radians(18.0f));
-        glm::ivec4 Type{0};
+        F32 InnerCos = Math::Cos(Math::Radians(12.5f));
+        F32 OuterCos = Math::Cos(Math::Radians(18.0f));
+        Math::IVec4 Type{0};
     };
 
     struct LightData
@@ -27,6 +27,6 @@ export namespace Mango {
         static constexpr U32 MaxLights = 64;
 
         LightComponent Lights[MaxLights];
-        glm::ivec4 LightCount{0};
+        Math::IVec4 LightCount{0};
     };
 } // namespace Mango

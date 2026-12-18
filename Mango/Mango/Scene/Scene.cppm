@@ -43,7 +43,7 @@ export namespace Mango {
             return m_Registry.get<T>(entity);
         }
 
-        glm::mat4 GetWorldTransform(entt::entity entity);
+        Math::Mat4 GetWorldTransform(entt::entity entity);
 
     private:
         void RecurseDestroy(entt::entity entity);

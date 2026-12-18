@@ -34,7 +34,7 @@ export namespace Mango {
 
         bool IsKeyPressed(Key::Code key) const;
         bool IsMouseButtonPressed(Mouse::Button button) const;
-        glm::vec2 GetMousePos() const;
+        Math::Vec2 GetMousePos() const;
 
         void SetMouseMode(MouseMode mode) const;
 
@@ -45,7 +45,7 @@ export namespace Mango {
 
         U32 GetWidth() const { return m_Data.Width; }
         U32 GetHeight() const { return m_Data.Height; }
-        glm::vec2 GetSize() const { return {m_Data.Width, m_Data.Height}; }
+        Math::Vec2 GetSize() const { return Math::Vec2{static_cast<F32>(m_Data.Width), static_cast<F32>(m_Data.Height)}; }
 
         void SetWidth(U32 width);
         void SetHeight(U32 height);

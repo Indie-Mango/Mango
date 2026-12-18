@@ -60,9 +60,9 @@ export namespace Mango {
 
     struct MeshVertex
     {
-        glm::vec3 Position{};
-        glm::vec3 Normal{};
-        glm::vec2 TexCoord{};
+        Math::Vec3 Position;
+        Math::Vec3 Normal;
+        Math::Vec2 TexCoord;
     };
 
     struct SubMesh
@@ -70,15 +70,15 @@ export namespace Mango {
         Shared<Mango::VertexBuffer> VertexBuffer;
         Shared<Mango::IndexBuffer> IndexBuffer;
 
-        glm::mat4 Model;
+        Math::Mat4 Model;
 
         MaterialHandle Material;
     };
 
     struct MeshMaterial
     {
-        glm::vec4 BaseColor{1.0f};
-        glm::vec3 EmissiveColor{0.0f};
+        Math::Vec4 BaseColor{1.0f};
+        Math::Vec3 EmissiveColor{0.0f};
 
         F32 Metallic = 1.0f;
         F32 Roughness = 1.0f;

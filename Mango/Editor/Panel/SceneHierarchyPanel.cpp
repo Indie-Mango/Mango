@@ -39,13 +39,13 @@ namespace Mango::Editor {
             if (ImGui::BeginMenu("Light"))
             {
                 if (ImGui::MenuItem("Directional Light"))
-                    scene.CreateEntity("Directional Light").AddComponent<LightComponent>().Type.x = LightComponent::Directional;
+                    scene.CreateEntity("Directional Light").AddComponent<LightComponent>().Type.X = LightComponent::Directional;
 
                 if (ImGui::MenuItem("Point Light"))
-                    scene.CreateEntity("Point Light").AddComponent<LightComponent>().Type.x = LightComponent::Point;
+                    scene.CreateEntity("Point Light").AddComponent<LightComponent>().Type.X = LightComponent::Point;
 
                 if (ImGui::MenuItem("Spot Light"))
-                    scene.CreateEntity("Spot Light").AddComponent<LightComponent>().Type.x = LightComponent::Spot;
+                    scene.CreateEntity("Spot Light").AddComponent<LightComponent>().Type.X = LightComponent::Spot;
 
                 ImGui::EndMenu();
             }
@@ -135,13 +135,13 @@ namespace Mango::Editor {
                 ImGui::NewLine();
 
                 auto& tc = entity.GetComponent<TransformComponent>();
-                ImGui::InputFloat3("Position", glm::value_ptr(tc.Position));
+                ImGui::InputFloat3("Position", Math::ValuePtr(tc.Position));
 
-                glm::vec3 rotation = glm::degrees(tc.Rotation);
-                if (ImGui::InputFloat3("Rotation", glm::value_ptr(rotation)))
-                    tc.Rotation = glm::radians(rotation);
+                Math::Vec3 rotation = Math::Degrees(tc.Rotation);
+                if (ImGui::InputFloat3("Rotation", Math::ValuePtr(rotation)))
+                    tc.Rotation = Math::Radians(rotation);
 
-                ImGui::InputFloat3("Scale", glm::value_ptr(tc.Scale));
+                ImGui::InputFloat3("Scale", Math::ValuePtr(tc.Scale));
             }
 
             if (entity.HasComponent<LightComponent>())
@@ -149,7 +149,7 @@ namespace Mango::Editor {
                 ImGui::Separator();
 
                 auto& lc = entity.GetComponent<LightComponent>();
-                switch (lc.Type.x)
+                switch (lc.Type.X)
                 {
                     case LightComponent::Directional:
                         ImGui::Text("Directional Light");
@@ -164,36 +164,36 @@ namespace Mango::Editor {
                 }
                 ImGui::NewLine();
 
-                if (lc.Type.x == LightComponent::Point || lc.Type.x == LightComponent::Spot)
-                    ImGui::InputFloat3("Position", glm::value_ptr(lc.Position));
+                if (lc.Type.X == LightComponent::Point || lc.Type.X == LightComponent::Spot)
+                    ImGui::InputFloat3("Position", Math::ValuePtr(lc.Position));
 
-                if (lc.Type.x == LightComponent::Directional || lc.Type.x == LightComponent::Spot)
-                    ImGui::InputFloat3("Direction", glm::value_ptr(lc.Direction));
+                if (lc.Type.X == LightComponent::Directional || lc.Type.X == LightComponent::Spot)
+                    ImGui::InputFloat3("Direction", Math::ValuePtr(lc.Direction));
 
-                ImGui::InputFloat3("Color", glm::value_ptr(lc.Color));
+                ImGui::InputFloat3("Color", Math::ValuePtr(lc.Color));
 
                 ImGui::InputFloat("Strength", &lc.Strength);
 
-                if (lc.Type.x == LightComponent::Point || lc.Type.x == LightComponent::Spot)
+                if (lc.Type.X == LightComponent::Point || lc.Type.X == LightComponent::Spot)
                     ImGui::InputFloat("Range", &lc.Range);
 
-                if (lc.Type.x == LightComponent::Spot)
+                if (lc.Type.X == LightComponent::Spot)
                 {
-                    float innerCos = glm::degrees(glm::acos(lc.InnerCos));
+                    float innerCos = Math::Degrees(Math::Acos(lc.InnerCos));
 
                     if (ImGui::InputFloat("InnerCos", &innerCos))
-                        lc.InnerCos = glm::cos(glm::radians(innerCos));
+                        lc.InnerCos = Math::Cos(Math::Radians(innerCos));
 
-                    float outerCos = glm::degrees(glm::acos(lc.OuterCos));
+                    float outerCos = Math::Degrees(Math::Acos(lc.OuterCos));
                     if (ImGui::InputFloat("OuterCos", &outerCos))
-                        lc.OuterCos = glm::cos(glm::radians(outerCos));
+                        lc.OuterCos = Math::Cos(Math::Radians(outerCos));
                 }
 
                 const char* lightTypes[] = {"Directional", "Point", "Spot"};
-                int current = lc.Type.x - 1;
+                int current = lc.Type.X - 1;
                 if (ImGui::Combo("Type", &current, lightTypes, IM_ARRAYSIZE(lightTypes)))
                 {
-                    lc.Type.x = current + 1;
+                    lc.Type.X = current + 1;
                 }
             }
         }
